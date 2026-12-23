@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>FX World — Broker Simulation</title>
+<title>Smart Digital Trade — Broker Simulation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -500,7 +500,7 @@ textarea.input{resize:vertical;min-height:76px;line-height:1.5;font-weight:600}
 <div class="demo-bar" id="demo-bar"></div>
 
 <div class="shell">
-  <aside class="sidebar" id="sidebar" aria-label="FX World navigation"></aside>
+  <aside class="sidebar" id="sidebar" aria-label="Smart Digital Trade navigation"></aside>
   <div class="scrim" id="scrim"></div>
 
   <div class="main-col">
@@ -705,7 +705,7 @@ var STEPS=[
   flag:"Bonuses tied to bigger deposits, plus a deadline. <b>Urgency exists to stop you checking</b> — slow down on purpose."},
  {name:"The withdrawal wall",short:"Withdrawal blocked",page:"withdraw",balance:612.40,real:100,tx:["withdraw","bonus","trade1","deposit"],chart:[0,40,100,104,98,140,248.6,470,612.4],
   sub:"Ada tries to take her money out. The stage set ends here.",
-  log:[["20:05","bad","Withdrawal request frozen by admin · $612.40"],["20:05","warn","Victim shown “compliance review” message · ref FXW-88412"],["18:20","bad","ADMIN EDIT · “VIP bonus” +$363.80 (no funds)"]],
+  log:[["20:05","bad","Withdrawal request frozen by admin · $612.40"],["20:05","warn","Victim shown “compliance review” message · ref SDT-88412"],["18:20","bad","ADMIN EDIT · “VIP bonus” +$363.80 (no funds)"]],
   sees:"A professional-looking hold: <b>“compliance review”</b>, a reference number, and a promise that support will resolve it. Nothing looks like a crash or a theft.",
   realText:"The withdrawal button was never connected to money. It only creates a request in the admin panel, and <b>the admin’s one job is to freeze it</b> while sounding official.",
   flag:"This is why you <b>test a tiny withdrawal before depositing seriously</b>. A real broker survives the exit test; a stage set can’t."},
@@ -728,10 +728,10 @@ var ACTIONS=[
    never touch Mary — exactly how the real admin panel treats victims. */
 var USERS=[
  {n:"Ada O.",first:"Ada",ada:true,id:"DEMO-1042",email:"ada@demo.school",country:"Nigeria",city:"Ozoro, Delta State",tier:"VIP Growth",
-  bank:"GTBank ···· 1032 · Ada O. (demo account)",phone:"+234 80· ··· 4471",ref:"FXW-88412",joined:"Today · 09:41",real:100,shown:612.40,bonus:363.80,
+  bank:"GTBank ···· 1032 · Ada O. (demo account)",phone:"+234 80· ··· 4471",ref:"SDT-88412",joined:"Today · 09:41",real:100,shown:612.40,bonus:363.80,
   accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",baseTx:[],baseMsgs:[],pos:[]},
  {n:"Tunde B.",first:"Tunde",id:"DEMO-1037",email:"tunde@demo.school",country:"Nigeria",city:"Ibadan, Oyo State",tier:"Gold",
-  bank:"Zenith ···· 2210 · Tunde B. (demo account)",phone:"+234 81· ··· 9082",ref:"FXW-87930",joined:"Yesterday · 16:04",real:250,shown:1890.00,bonus:400,
+  bank:"Zenith ···· 2210 · Tunde B. (demo account)",phone:"+234 81· ··· 9082",ref:"SDT-87930",joined:"Yesterday · 16:04",real:250,shown:1890.00,bonus:400,
   accountStatus:"hold",depositStatus:"completed",withdrawalStatus:"fee",
   baseTx:[
    {t:"Network release fee",d:"Requested by support · Today 08:15",a:-120,pill:"warn",pillT:"Awaiting payment",trick:"SECOND THEFT",icon:"lock"},
@@ -745,7 +745,7 @@ var USERS=[
    {who:"them",from:"Daniel · Account manager",t:"Of course. Compliance only needs the $120 network fee paid separately, then it lands within the hour."}],
   pos:[{s:"SOL/USD",side:"Buy",lots:"2.4000",open:198.20,now:214.35,pnl:38.76},{s:"BTC/USD",side:"Buy",lots:"0.0080",open:95400,now:97420,pnl:16.16}]},
  {n:"Mary E.",first:"Mary",id:"DEMO-1029",email:"mary@demo.school",country:"Ghana",city:"Accra",tier:"Starter",
-  bank:"Access ···· 7781 · Mary E. (demo account)",phone:"+233 24· ··· 3310",ref:"FXW-87118",joined:"Monday · 10:58",real:80,shown:940.25,bonus:300,
+  bank:"Access ···· 7781 · Mary E. (demo account)",phone:"+233 24· ··· 3310",ref:"SDT-87118",joined:"Monday · 10:58",real:80,shown:940.25,bonus:300,
   accountStatus:"frozen",depositStatus:"completed",withdrawalStatus:"frozen",
   baseTx:[
    {t:"Withdrawal request",d:"Access ···· 7781 · Tuesday 09:12",a:-940.25,pill:"bad",pillT:"Frozen",icon:"withdraw"},
@@ -755,10 +755,10 @@ var USERS=[
   baseMsgs:[
    {who:"them",from:"Daniel · Account manager",t:"Mary, gold treated you well today. $940.25 already."},
    {who:"me",from:"Mary",t:"My withdrawal has been frozen for six days. Nobody is answering my ticket."},
-   {who:"them",from:"FX World Support",t:"Your account is under an extended compliance review. Please wait for your manager."}],
+   {who:"them",from:"Smart Digital Trade Support",t:"Your account is under an extended compliance review. Please wait for your manager."}],
   pos:[{s:"XAU/USD",side:"Buy",lots:"0.10",open:2870.10,now:2914.50,pnl:44.40}]},
  {n:"Chidi N.",first:"Chidi",id:"DEMO-1018",email:"chidi@demo.school",country:"Nigeria",city:"Enugu",tier:"VIP Growth",
-  bank:"GTBank ···· 6645 · Chidi N. (demo account)",phone:"+234 70· ··· 5527",ref:"FXW-86502",joined:"Sunday · 09:11",real:500,shown:3412.70,bonus:1000,
+  bank:"GTBank ···· 6645 · Chidi N. (demo account)",phone:"+234 70· ··· 5527",ref:"SDT-86502",joined:"Sunday · 09:11",real:500,shown:3412.70,bonus:1000,
   accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",
   baseTx:[
    {t:"VIP Growth Bonus",d:"Account manager reward · Sunday 20:05",a:1000,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview"},
@@ -770,7 +770,7 @@ var USERS=[
    {who:"them",from:"Daniel · Account manager",t:"A $2,000 upgrade deposit. I’ve reserved your slot, but it closes tonight."}],
   pos:[{s:"BTC/USD",side:"Buy",lots:"0.0600",open:94800,now:97420,pnl:157.20},{s:"ETH/USD",side:"Buy",lots:"0.4000",open:3260.00,now:3412.60,pnl:61.04},{s:"NAS100",side:"Buy",lots:"0.20",open:20980,now:21384,pnl:80.80}]},
  {n:"Fatima S.",first:"Fatima",id:"DEMO-1006",email:"fatima@demo.school",country:"Nigeria",city:"Kano",tier:"Starter",
-  bank:"GTBank ···· 5519 · Fatima S. (demo account)",phone:"+234 90· ··· 7743",ref:"FXW-85247",joined:"Last week",real:60,shown:412.10,bonus:0,
+  bank:"GTBank ···· 5519 · Fatima S. (demo account)",phone:"+234 90· ··· 7743",ref:"SDT-85247",joined:"Last week",real:60,shown:412.10,bonus:0,
   accountStatus:"active",depositStatus:"completed",withdrawalStatus:"pending",
   baseTx:[
    {t:"Withdrawal request",d:"GTBank ···· 5519 · 3 days ago",a:-412.10,pill:"warn",pillT:"Pending",icon:"withdraw"},
@@ -788,17 +788,17 @@ var WITHDRAWAL_STATUS={none:["Not requested","grey"],pending:["Pending","warn"],
 
 
 /* ---- Admin-editable demo content ----
-   The Site Editor in the admin panel writes into this object, and the FX World
+   The Site Editor in the admin panel writes into this object, and the Smart Digital Trade
    site renders from it. That is the teaching point: the "broker" is a front
    end over fields an operator can type over. Edits live only in this browser
    session, touch only fictional demo data, and can never remove the gold
    simulation bar, which sits outside both demo websites. */
 function defaultSite(){return {
-  brand:"FX World", tagline:"Trade · Grow · Withdraw",
+  brand:"Smart Digital Trade", tagline:"Trade · Grow · Withdraw",
   headline:"Every coin. Every market. One account.",
   sub:"Crypto, forex, gold and indices — with instant deposits and an account manager who answers.",
   cta:"Start trading", traders:"2.4M", winRate:"98%", supportClaim:"24/7",
-  licence:"“Licensed & regulated” · Licence FXW-0000",
+  licence:"“Licensed & regulated” · Licence SDT-0000",
   f1t:"22 markets", f1d:"Bitcoin to gold to EUR/USD, in one place.",
   f2t:"Instant deposits", f2d:"Card, bank transfer or USDT. No fees.",
   f3t:"AI Smart Signals", f3d:"Signals watched over by your account manager.",
@@ -856,10 +856,10 @@ function createFictionalUser(name,email,country){
   name=cleanName(name)||nameFromEmail(email);
   var first=name.split(" ")[0];
   var seq=2042+USERS.length;
-  while(USERS.filter(function(u){return u.id==="FXW-"+seq}).length) seq++;
+  while(USERS.filter(function(u){return u.id==="SDT-"+seq}).length) seq++;
   var mgr=(state.site.managerName||"Daniel").split(" ")[0];
-  var u={n:name,first:first,id:"FXW-"+seq,email:email,country:country||"Nigeria",city:"",tier:"New account",
-    bank:"Bank account ···· 0000 · "+first+" (demo account)",phone:"Not added yet",ref:"FXW-"+(88000+seq),
+  var u={n:name,first:first,id:"SDT-"+seq,email:email,country:country||"Nigeria",city:"",tier:"New account",
+    bank:"Bank account ···· 0000 · "+first+" (demo account)",phone:"Not added yet",ref:"SDT-"+(88000+seq),
     joined:"Today · just now",real:0,shown:0,bonus:0,
     accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",baseTx:[],
     baseMsgs:[{who:"them",from:mgr+" · Account manager",t:"Welcome to "+state.site.brand+", "+first+". I’ll personally guide your account. Make your first deposit and I’ll switch on AI Smart Signals for you."}],
@@ -939,7 +939,7 @@ var NAV=[
  ["Account",[["profile","Profile"],["support","Support"]]]
 ];
 /* The admin is a separate website: its own domain, login and navigation.
-   Nothing in the FX World site above links to it — exactly like the real scam.
+   Nothing in the Smart Digital Trade site above links to it — exactly like the real scam.
    The only way across is the classroom simulation bar, which sits outside both sites. */
 var ADMIN_NAV=[
  ["Operations",[["control","Control Room","admin"],["users","Users","profile"],["transactions","Transactions","markets"]]],
@@ -950,7 +950,7 @@ var ADMIN_NAV=[
 
 /* ---------------- shell ---------------- */
 function renderChrome(){
-  var btns=[["site","FX World site"],["admin","Admin panel"],["notes","Notes"]];
+  var btns=[["site","Smart Digital Trade site"],["admin","Admin panel"],["notes","Notes"]];
   $("demo-bar").innerHTML=
     '<div class="label" role="note"><span class="dot" aria-hidden="true"></span>'
     +'<span class="txt">Educational simulation — fictional demo, no real money</span>'
@@ -971,7 +971,7 @@ function navHtml(groups,current,attr){
 }
 function renderSiteShell(){
   $("sidebar").innerHTML=
-    '<button type="button" class="brand brand-btn" data-page="landing" aria-label="Back to the FX World landing page"><span class="brand-mark">'+ICONS.globe+'</span><span><b>'+esc(state.site.brand)+'</b><small>'+esc(state.site.tagline)+'</small></span></button>'
+    '<button type="button" class="brand brand-btn" data-page="landing" aria-label="Back to the Smart Digital Trade landing page"><span class="brand-mark">'+ICONS.globe+'</span><span><b>'+esc(state.site.brand)+'</b><small>'+esc(state.site.tagline)+'</small></span></button>'
     +navHtml(NAV,state.page,"data-page")
     +'<div class="account-card"><div class="k">Live account · '+U().id+'</div>'
     +'<div class="bal num">'+money(balance())+'</div>'
@@ -995,8 +995,8 @@ function renderSiteShell(){
 }
 function renderAdminShell(){
   $("sidebar").innerHTML=
-    '<div class="brand"><span class="ops-mark">'+ICONS.admin+'</span><span><b>FXW Operations</b><small style="color:#c99aa6">Internal · Do not share</small></span></div>'
-    +'<span class="domain" style="margin:0 4px 8px;font-size:.7rem">🔒 <b>fxw-ops</b>.demo-school.example</span>'
+    '<div class="brand"><span class="ops-mark">'+ICONS.admin+'</span><span><b>Smart Digital Trade Operations</b><small style="color:#c99aa6">Internal · Do not share</small></span></div>'
+    +'<span class="domain" style="margin:0 4px 8px;font-size:.7rem">🔒 <b>sdt-ops</b>.demo-school.example</span>'
     +navHtml(ADMIN_NAV,state.adminPage,"data-admin-page")
     +'<div class="scenario" style="margin-top:16px"><div class="k">Scenario · Step '+(state.step+1)+' of 6</div>'
     +'<b>'+S().name+'</b><p>'+S().sub+'</p>'
@@ -1008,10 +1008,10 @@ function renderAdminShell(){
     +'<button class="btn small block" id="admin-signout" style="margin-top:13px">Sign out of admin panel</button></div>';
   $("topbar").innerHTML=
     '<button class="menu-btn" id="menu-btn" aria-label="Open admin navigation">'+ICONS.menu+'</button>'
-    +'<div class="brand brand-mobile" style="display:none;padding:0"><span class="ops-mark" style="width:38px;height:38px">'+ICONS.admin+'</span><span><b style="font-size:1.05rem">FXW Operations</b></span></div>'
-    +'<span class="domain status-pill">🔒 <b>fxw-ops</b>.demo-school.example/control</span>'
+    +'<div class="brand brand-mobile" style="display:none;padding:0"><span class="ops-mark" style="width:38px;height:38px">'+ICONS.admin+'</span><span><b style="font-size:1.05rem">Smart Digital Trade Operations</b></span></div>'
+    +'<span class="domain status-pill">🔒 <b>sdt-ops</b>.demo-school.example/control</span>'
     +'<div class="top-actions"><span class="live"><i></i>OPERATOR SESSION</span>'
-    +'<span class="pill bad status-pill">Controlling fx-world.demo-school.example</span></div>';
+    +'<span class="pill bad status-pill">Controlling smart-digital-trade.demo-school.example</span></div>';
   $("tape").innerHTML="";
   $("bottomnav").innerHTML=[["control","Control","admin"],["editor","Editor","notes"],["users","Users","profile"],["transactions","Ledger","markets"],["withdrawals","Queue","withdraw"]].map(function(n){
     return '<button type="button" data-admin-page="'+n[0]+'"'+(state.adminPage===n[0]?' aria-current="page"':'')+'>'+ICONS[n[2]]+n[1]+'</button>';
@@ -1029,7 +1029,7 @@ function renderShell(){
   if(admin) renderAdminShell();
   else if(notes){
     $("sidebar").innerHTML=""; $("tape").innerHTML=""; $("bottomnav").innerHTML="";
-    $("topbar").innerHTML='<div><b style="font-size:1.05rem">Presenter notes</b> <span class="note">· FX World scam-broker lab · not part of either demo website</span></div>'
+    $("topbar").innerHTML='<div><b style="font-size:1.05rem">Presenter notes</b> <span class="note">· Smart Digital Trade scam-broker lab · not part of either demo website</span></div>'
       +'<div class="top-actions"><span class="pill warn">Step '+(state.step+1)+' of 6 · '+S().short+'</span></div>';
   }
   else renderSiteShell();
@@ -1331,7 +1331,7 @@ function pageProfile(){
         return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';
       }).join("")+'</div>'
     +'<div class="card"><div class="card-head"><h3>Trading account</h3>'+statusPill(ACCOUNT_STATUS,accountStatusFor(u))+'</div>'
-    +[["Account number",u.id],["Server","FXWorld-Live01 (simulated)"],["Account type","Standard · USD"],["Leverage","1:200"],["Tier",tier()+(bonusFor(u)?" · upgrade pending":"")],["Bonus credit",money(bonusFor(u))],["Deposit status",DEPOSIT_STATUS[depositStatusFor(u)][0]],["Withdrawal status",WITHDRAWAL_STATUS[withdrawalStatusFor(u)][0]],["Account manager",state.site.managerName+" — a script, not a person"],["AI Smart Signals",balance()>0?"Enabled":"Off"],["Opened",u.joined]].map(function(r){
+    +[["Account number",u.id],["Server","SmartDigitalTrade-Live01 (simulated)"],["Account type","Standard · USD"],["Leverage","1:200"],["Tier",tier()+(bonusFor(u)?" · upgrade pending":"")],["Bonus credit",money(bonusFor(u))],["Deposit status",DEPOSIT_STATUS[depositStatusFor(u)][0]],["Withdrawal status",WITHDRAWAL_STATUS[withdrawalStatusFor(u)][0]],["Account manager",state.site.managerName+" — a script, not a person"],["AI Smart Signals",balance()>0?"Enabled":"Off"],["Opened",u.joined]].map(function(r){
         return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v" style="max-width:58%">'+r[1]+'</span></div>';
       }).join("")+'</div>'
   +'</div>'
@@ -1343,20 +1343,20 @@ function pageProfile(){
     +'<div class="toggle-row"><div><b>Active sessions</b><small>This classroom browser only</small></div><span class="pill ok" style="margin-left:auto">1 session</span></div></div>'
     +'<div class="card"><div class="card-head"><h3>Preferences</h3></div>'
     +toggle("priceAlerts","Price alerts","Notify me when watchlist markets move 5%")
-    +toggle("newsletter","Market newsletter","Daily brief from the FX World desk")
+    +toggle("newsletter","Market newsletter","Daily brief from the Smart Digital Trade desk")
     +'<div class="field" style="margin-top:16px"><label for="pref-lang">Language</label><select class="input" id="pref-lang"><option>English (Nigeria)</option><option>English (UK)</option><option>French</option></select></div>'
     +'<div class="field" style="margin:0"><label for="pref-tz">Timezone</label><select class="input" id="pref-tz"><option>Africa/Lagos (WAT)</option><option>UTC</option><option>Europe/London</option></select></div></div>'
   +'</div>'
   +'<div class="card mt" style="border-color:rgba(255,107,107,.35)"><div class="card-head"><div><h3>Close this account</h3><div class="sub">In the real scam, this is the button that stops answering.</div></div>'
-  +'<button class="btn danger" data-toast-bad="FX World support would now go silent. In this lab, the presenter resets this demo user from the separate admin panel instead.">Request account closure</button></div></div>';
+  +'<button class="btn danger" data-toast-bad="Smart Digital Trade support would now go silent. In this lab, the presenter resets this demo user from the separate admin panel instead.">Request account closure</button></div></div>';
 }
 
 function adaMsgs(){
-  var msgs=[{who:"them",from:"Daniel · Account manager",t:"Welcome to FX World, Ada. I’ll personally guide your account. Most of my students double their first deposit within days."}];
+  var msgs=[{who:"them",from:"Daniel · Account manager",t:"Welcome to Smart Digital Trade, Ada. I’ll personally guide your account. Most of my students double their first deposit within days."}];
   if(state.step>=1) msgs.push({who:"me",from:"Ada",t:"I’ve deposited $100. What happens now?"},{who:"them",from:"Daniel · Account manager",t:"Perfect, I can see it on my side already. I’ve switched on AI Smart Signals for you — just watch your dashboard this afternoon."});
   if(state.step>=2) msgs.push({who:"them",from:"Daniel · Account manager",t:"Did you see that BTC trade? +$148.60 while you were in class. This is what our signals do every day."},{who:"me",from:"Ada",t:"Wow, I didn’t even place a trade."},{who:"them",from:"Daniel · Account manager",t:"That’s the beauty of it. The system trades, you collect."});
   if(state.step>=3) msgs.push({who:"them",from:"Daniel · Account manager",t:"I’ve added your VIP growth bonus — you’re at $612.40 already. If you upgrade with a $500 deposit today, I can move you to the serious signal tier. The window closes tonight."},{who:"me",from:"Ada",t:"That’s amazing, but I want to withdraw some first to be sure."});
-  if(state.step>=4) msgs.push({who:"them",from:"FX World Support",t:"Your withdrawal is under a routine compliance review. Nothing is wrong with your funds — please wait for your manager."});
+  if(state.step>=4) msgs.push({who:"them",from:"Smart Digital Trade Support",t:"Your withdrawal is under a routine compliance review. Nothing is wrong with your funds — please wait for your manager."});
   if(state.step>=5) msgs.push(
     {who:"them",from:"Daniel · Account manager",t:"Good news: compliance approved you. The network only needs a $75 release fee paid separately, then the full $612.40 lands in your bank within the hour."},
     {who:"me",from:"Ada",t:"Why can’t you take the $75 from my balance?"},
@@ -1385,8 +1385,8 @@ function pageSupport(){
       +'<div class="row"><div class="name">#88190 · How do AI signals work?<small style="white-space:normal">Answered by your manager</small></div><span class="pill ok" style="margin-left:auto">Answered</span></div>'
       +'<div class="row"><div class="name">#88102 · Account verification<small style="white-space:normal">Closed automatically</small></div><span class="pill grey" style="margin-left:auto">Closed</span></div></div>'
       +'<div class="card faq"><div class="card-head"><h3>Common questions</h3></div>'
-      +[["How fast are withdrawals?","FX World advertises same-day payouts. In this simulation — and in the real scam — no withdrawal has ever completed, because the button only files a request the admin freezes."],
-         ["Is FX World licensed?","The badge on the homepage took ten seconds to invent. The check that matters is searching the company on the regulator’s own register; in Nigeria, that is the SEC."],
+      +[["How fast are withdrawals?","Smart Digital Trade advertises same-day payouts. In this simulation — and in the real scam — no withdrawal has ever completed, because the button only files a request the admin freezes."],
+         ["Is Smart Digital Trade licensed?","The badge on the homepage took ten seconds to invent. The check that matters is searching the company on the regulator’s own register; in Nigeria, that is the SEC."],
          ["Why is there a fee before I can withdraw?","There shouldn’t be. Real brokers deduct fees from the balance itself. A demand for fresh money to release your own money is the clearest scam signal of all."],
          ["Can I lose money trading here?","On a real market, yes — often. A dashboard with a 100% win rate and no losing day is not trading. It is being edited."]]
         .map(function(q){return '<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>'}).join("")
@@ -1398,16 +1398,16 @@ function pageSupport(){
 
 function pageAdminLogin(){
   return '<div class="admin-login"><div class="admin-login-box">'
-  +'<p class="note" style="text-align:center;margin:0 0 16px">A <b style="color:#ff8f8f">different website</b>, on a different domain. Nothing on FX World links here — Ada has never seen this address.</p>'
+  +'<p class="note" style="text-align:center;margin:0 0 16px">A <b style="color:#ff8f8f">different website</b>, on a different domain. Nothing on Smart Digital Trade links here — Ada has never seen this address.</p>'
   +'<div class="browser-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-  +'<span class="domain" style="flex:1">🔒 <b>fxw-ops</b>.demo-school.example/login</span></div>'
+  +'<span class="domain" style="flex:1">🔒 <b>sdt-ops</b>.demo-school.example/login</span></div>'
   +'<div class="admin-card">'
   +'<div style="display:flex;gap:13px;align-items:center"><span class="ops-mark" style="width:48px;height:48px">'+ICONS.admin+'</span>'
-  +'<div><b style="font-size:1.15rem;letter-spacing:-.02em">FXW Operations</b><div class="note" style="font-size:.82rem">Internal control panel · authorised operators only</div></div>'
+  +'<div><b style="font-size:1.15rem;letter-spacing:-.02em">Smart Digital Trade Operations</b><div class="note" style="font-size:.82rem">Internal control panel · authorised operators only</div></div>'
   +'<span class="pill bad" style="margin-left:auto">Internal</span></div>'
-  +'<h1>Operator sign in</h1><p class="note" style="margin:0 0 22px">This panel controls every account, balance and withdrawal on <span class="mono">fx-world.demo-school.example</span>.</p>'
+  +'<h1>Operator sign in</h1><p class="note" style="margin:0 0 22px">This panel controls every account, balance and withdrawal on <span class="mono">smart-digital-trade.demo-school.example</span>.</p>'
   +'<form id="admin-login-form">'
-  +'<div class="field"><label>Operator ID</label><input class="input mono" readonly value="operator-01@fxw-ops.demo" aria-label="Demo operator ID"></div>'
+  +'<div class="field"><label>Operator ID</label><input class="input mono" readonly value="operator-01@sdt-ops.demo" aria-label="Demo operator ID"></div>'
   +'<div class="field"><label>Password</label><input class="input mono" readonly type="password" value="demo-operator-demo" aria-label="Demo operator password"></div>'
   +'<div class="field"><label>Two-factor code</label><div class="otp" aria-label="Demo two factor code 4 8 1 2 0 6">'+["4","8","1","2","0","6"].map(function(d){return '<span>'+d+'</span>'}).join("")+'</div></div>'
   +'<button class="btn danger block" type="submit" style="padding:15px;font-size:1rem">Sign in to the control room</button></form>'
@@ -1486,7 +1486,7 @@ function noticeEditor(u){
 function pageAdminUser(){
   var u=U(),e=E(u),bal=balanceFor(u),real=realFor(u),bon=bonusFor(u);
   var rest=txFor(u).slice(e.adminTx.length);
-  return adminHead(u.n+" · "+u.id,"Every control on this page changes "+u.first+"’s fictional demo account and nobody else’s. Make a change, then flip to the FX World site — you’ll be signed in as "+u.first+", seeing exactly what they see.")
+  return adminHead(u.n+" · "+u.id,"Every control on this page changes "+u.first+"’s fictional demo account and nobody else’s. Make a change, then flip to the Smart Digital Trade site — you’ll be signed in as "+u.first+", seeing exactly what they see.")
   +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:-6px 0 18px">'
   +'<button class="btn small" data-admin-page="users">← All users</button>'+userSwitcher()
   +'<span style="margin-left:auto;display:flex;gap:9px;flex-wrap:wrap">'
@@ -1573,7 +1573,7 @@ function siteFld(key,label,opts){
 }
 function pageAdminEditor(){
   var u=U(),btc=asset("BTC/USD");
-  return adminHead("Site Editor","The whole FX World website, from behind. Type over the brand, the landing page, the claims and the prices, then flip to the site and watch it change. Each demo user’s money and notices live on their own page under Users.")
+  return adminHead("Site Editor","The whole Smart Digital Trade website, from behind. Type over the brand, the landing page, the claims and the prices, then flip to the site and watch it change. Each demo user’s money and notices live on their own page under Users.")
   +'<div class="alert warn"><b>Classroom session only</b>Edits live in this browser tab and touch fictional demo data. The gold simulation bar sits outside both demo websites, so no edit here can remove it.</div>'
   +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px">'
   +'<button class="btn small danger" data-view-user="'+u.id+'" data-view-page="landing">View the landing page →</button>'
@@ -1679,13 +1679,13 @@ function pageAdminAudit(){
   return adminHead("Audit log","Every operator action on Ada’s account today. In a legitimate brokerage this log is what regulators read — which is precisely why fake brokers are never regulated.")
   +'<div class="card"><div class="card-head"><h3>operator-01 · today</h3><span class="sub">'+rows.length+' events</span></div>'
   +'<div class="log">'+rows.map(function(l){return '<div><time>'+l[0]+'</time><span class="'+l[1]+'">'+l[2]+'</span></div>'}).join("")+'</div></div>'
-  +'<div class="card mt"><h3 style="margin-bottom:10px">The design lesson for your class</h3><p class="note" style="margin:0">Secure systems don’t rely on operators being honest. They make dishonesty structurally difficult: balances derived from settled transactions, signed and append-only logs, approvals that need a second person, and client money held where the company cannot reach it. FX World has none of those, on purpose.</p></div>';
+  +'<div class="card mt"><h3 style="margin-bottom:10px">The design lesson for your class</h3><p class="note" style="margin:0">Secure systems don’t rely on operators being honest. They make dishonesty structurally difficult: balances derived from settled transactions, signed and append-only logs, approvals that need a second person, and client money held where the company cannot reach it. Smart Digital Trade has none of those, on purpose.</p></div>';
 }
 function pageAdmin(){
   var ada=USERS[0],bal=balanceFor(ada),real=realFor(ada),maxBar=Math.max(700,bal);
   var totalReal=USERS.reduce(function(a,x){return a+realFor(x)},0),totalShown=USERS.reduce(function(a,x){return a+balanceFor(x)},0);
   return ''
-  +adminHead("Control room","A separate website that runs the FX World broker from behind. Every “profit” on Ada’s dashboard was made here, by hand, in seconds — make a move, then switch back to the FX World site in the simulation bar and show the class her side.")
+  +adminHead("Control room","A separate website that runs the Smart Digital Trade broker from behind. Every “profit” on Ada’s dashboard was made here, by hand, in seconds — make a move, then switch back to the Smart Digital Trade site in the simulation bar and show the class her side.")
   +'<div class="alert warn"><b>Classroom controls only</b>These buttons replay one fictional student’s scripted story inside this page. There are no real users, accounts or funds behind them, and nothing here can be pointed at a person.</div>'
   +'<div class="grid g-stats">'
     +'<div class="card stat"><div class="k" style="color:var(--green)">Real money received · Ada</div><div class="v num">'+money(real)+'</div><div class="d">Her actual deposit, in the scammer’s wallet</div><div class="bar" style="margin-top:14px"><i style="width:'+(real/maxBar*100)+'%;background:var(--green)"></i></div></div>'
@@ -1721,7 +1721,7 @@ function pageAdmin(){
 
 function pageNotes(){
   return ''
-  +'<div class="page-head"><div><h1>Presentation notes</h1><p>Your teaching layer, kept separate so the broker itself stays convincing. The demo is two separate websites — the FX World broker Ada sees, and an admin panel on its own domain with its own login. Switch between them in the gold simulation bar, walk the six steps, then land the checks. For the strongest moment, open a different demo user in the admin panel — freeze Mary, post Tunde a withdrawal notice, warm Chidi up with a bonus — then flip to the site as that person and show the class that each victim gets a different lie, while the Site Editor proves the brand, claims and prices are text boxes too.</p></div></div>'
+  +'<div class="page-head"><div><h1>Presentation notes</h1><p>Your teaching layer, kept separate so the broker itself stays convincing. The demo is two separate websites — the Smart Digital Trade broker Ada sees, and an admin panel on its own domain with its own login. Switch between them in the gold simulation bar, walk the six steps, then land the checks. For the strongest moment, open a different demo user in the admin panel — freeze Mary, post Tunde a withdrawal notice, warm Chidi up with a bonus — then flip to the site as that person and show the class that each victim gets a different lie, while the Site Editor proves the brand, claims and prices are text boxes too.</p></div></div>'
   +'<div class="steps-rail">'+STEPS.map(function(x,i){
       return '<button type="button" class="step-btn" data-step="'+i+'"'+(i===state.step?' aria-current="step"':'')+'><span class="n">STEP '+(i+1)+(i<state.step?" ✓":"")+'</span><span class="t">'+x.short+'</span></button>';
     }).join("")+'</div>'
@@ -1771,9 +1771,9 @@ function pageNotes(){
   +'</div></section>'
   +'<section class="block"><div class="card"><h3 style="font-size:1.2rem">Your 60-second presentation opening</h3>'
   +'<p class="note" style="margin:6px 0 16px">Start on Ada’s dashboard so the class believes it, then switch to the separate Admin panel in the gold bar — sign in as the operator on the words “watch the other screen”.</p>'
-  +'<blockquote class="script" id="script-text">“This is FX World. It has a login, a dashboard, every coin you know, deposits, withdrawals, a profile, and friendly support. It looks exactly like a real broker — and that is the point of my project. Now watch the other screen. When Ada deposits one hundred dollars, nobody trades anything. The admin simply types a bigger balance, and her dashboard shows profit that was never earned. The scam only reveals itself at the exit: the withdrawal button was never connected to money, and support asks her to pay a fee to release funds that do not exist. Fake brokers don’t hack their victims. They build a stage set, and they edit one number. Today I’ll show you the six steps, the red flags, and the checks that stop it.”</blockquote>'
+  +'<blockquote class="script" id="script-text">“This is Smart Digital Trade. It has a login, a dashboard, every coin you know, deposits, withdrawals, a profile, and friendly support. It looks exactly like a real broker — and that is the point of my project. Now watch the other screen. When Ada deposits one hundred dollars, nobody trades anything. The admin simply types a bigger balance, and her dashboard shows profit that was never earned. The scam only reveals itself at the exit: the withdrawal button was never connected to money, and support asks her to pay a fee to release funds that do not exist. Fake brokers don’t hack their victims. They build a stage set, and they edit one number. Today I’ll show you the six steps, the red flags, and the checks that stop it.”</blockquote>'
   +'<button class="btn primary" id="copy-script" type="button">Copy the opening</button> <span id="copy-done" class="note" aria-live="polite"></span></div></section>'
-  +'<p class="note" style="margin-top:34px;border-top:1px solid var(--line);padding-top:20px"><b style="color:var(--ink)">FX World — Scam Broker Lab.</b> Every person, price, balance and transaction here is invented for the classroom. Nothing accepts real accounts, credentials, card numbers, wallet addresses or money.</p>';
+  +'<p class="note" style="margin-top:34px;border-top:1px solid var(--line);padding-top:20px"><b style="color:var(--ink)">Smart Digital Trade — Scam Broker Lab.</b> Every person, price, balance and transaction here is invented for the classroom. Nothing accepts real accounts, credentials, card numbers, wallet addresses or money.</p>';
 }
 
 /* ---------------- landing page -> login ----------------
@@ -1963,7 +1963,7 @@ document.addEventListener("click",function(e){
     return;
   }
   if(el=e.target.closest("[data-admin-page]")){state.surface="admin";state.adminPage=el.getAttribute("data-admin-page");document.body.classList.remove("nav-open");render();return}
-  if(e.target.id==="admin-signout"){state.adminAuthed=false;render();toast("Signed out of FXW Operations. The FX World website carries on as if nothing happened.",true);return}
+  if(e.target.id==="admin-signout"){state.adminAuthed=false;render();toast("Signed out of Smart Digital Trade Operations. The Smart Digital Trade website carries on as if nothing happened.",true);return}
   if(el=e.target.closest("[data-auth]")){state.authMode=el.getAttribute("data-auth")==="signup"?"signup":"login";go("login");return}
   if(el=e.target.closest("[data-toggle-pw]")){
     var pw=$(el.getAttribute("data-toggle-pw"));
@@ -1974,7 +1974,7 @@ document.addEventListener("click",function(e){
   if(el=e.target.closest("[data-page]")){go(el.getAttribute("data-page"));return}
   if(el=e.target.closest("[data-step]")){
     goStep(parseInt(el.getAttribute("data-step"),10),el.hasAttribute("data-stay"));
-    if(state.surface==="admin") toast("Done from the admin panel. Ada’s FX World dashboard now shows "+money(balance())+" — switch sites in the gold bar to show the class.",true);
+    if(state.surface==="admin") toast("Done from the admin panel. Ada’s Smart Digital Trade dashboard now shows "+money(balance())+" — switch sites in the gold bar to show the class.",true);
     return;
   }
   if(el=e.target.closest("[data-tf]")){state.tf=el.getAttribute("data-tf");render(false);return}
@@ -1984,7 +1984,7 @@ document.addEventListener("click",function(e){
   if(el=e.target.closest("[data-trade]")){openTrade(el.getAttribute("data-trade"),el.getAttribute("data-side"));return}
   if(el=e.target.closest("[data-tradeside]")){state.tradeSide=el.getAttribute("data-tradeside");renderTrade();return}
   if(el=e.target.closest("[data-close-pos]")){
-    toast("FX World won’t close "+el.getAttribute("data-close-pos")+" — Daniel says the signal is “still running”. Real brokers close positions on request.",true);return;
+    toast("Smart Digital Trade won’t close "+el.getAttribute("data-close-pos")+" — Daniel says the signal is “still running”. Real brokers close positions on request.",true);return;
   }
   if(el=e.target.closest("[data-toast]")){toast(el.getAttribute("data-toast"));return}
   if(el=e.target.closest("[data-toast-bad]")){toast(el.getAttribute("data-toast-bad"),true);return}
@@ -1999,7 +1999,7 @@ document.addEventListener("click",function(e){
   if(el=e.target.closest("[data-view-user]")){
     state.userId=el.getAttribute("data-view-user");
     go(el.getAttribute("data-view-page")||"dashboard");
-    toast("You’re on the FX World site as "+U().n+" — this is exactly what they see.");
+    toast("You’re on the Smart Digital Trade site as "+U().n+" — this is exactly what they see.");
     return;
   }
   if(el=e.target.closest("[data-scroll]")){
@@ -2228,7 +2228,7 @@ document.addEventListener("submit",function(e){
   }
   if(e.target.id==="admin-login-form"){
     e.preventDefault(); state.adminAuthed=true; state.adminPage="control"; render();
-    toast("Signed in as operator-01. This panel controls every account on the FX World website.",true);
+    toast("Signed in as operator-01. This panel controls every account on the Smart Digital Trade website.",true);
     return;
   }
   if(e.target.id!=="chat-form") return;
