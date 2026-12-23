@@ -514,6 +514,7 @@ textarea.input{resize:vertical;min-height:76px;line-height:1.5;font-weight:600}
 <div id="modal-root"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 "use strict";
@@ -819,7 +820,7 @@ var state={
   surface:"site", page:"landing", adminPage:"control", adminAuthed:false, step:3, reveal:false, tf:"1H", mktCat:"all", mktQ:"",
   depositMethod:"card", tradeAsset:null, tradeSide:"buy",
   prefs:{tfa:true,loginAlerts:true,priceAlerts:false,newsletter:true},
-  site:defaultSite(), annActive:false, userId:"DEMO-1042", userEdits:{}, editLog:[], authMode:"login", authEmail:""
+  site:defaultSite(), annActive:false, userId:"DEMO-1042", userEdits:{}, editLog:[], authMode:"login", authEmail:"", sbUserId:null, sbReady:false
 };
 function logEdit(text){state.editLog.unshift(["now","bad","ADMIN EDIT · "+text])}
 function S(){return STEPS[state.step]}
@@ -886,6 +887,52 @@ function heldFor(u){
   return w==="hold"||w==="frozen"||w==="fee"||a==="hold"||a==="frozen"||a==="closed";
 }
 
+/* ---------------- Supabase: accounts + fictional demo balance/trades ----------------
+   Educational simulation only. Publishable key is a public client key; row
+   security in supabase-setup.sql keeps each user to his own demo rows. */
+var SUPABASE_URL="https://lehxfvlrmmsikulqlaat.supabase.co";
+var SUPABASE_KEY="sb_publishable_i74fJMQCOnL_vBZuZhCVDg_dLwxyf9b";
+var sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+function sbSetupHint(){return "Account saved, but demo tables are not ready yet. Run supabase-setup.sql once in Supabase SQL Editor, then log in again. Educational simulation — no real money."}
+async function sbLoadDemo(user,u){
+  if(!sb||!user) return false;
+  state.sbUserId=user.id;
+  try{
+    var prof=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+    if(prof.error) throw prof.error;
+    if(!prof.data){
+      var ins=await sb.from("profiles").insert({id:user.id,email:user.email,display_name:u.n});
+      if(ins.error) throw ins.error;
+    }
+    var acct=await sb.from("demo_accounts").select("*").eq("user_id",user.id).maybeSingle();
+    if(acct.error) throw acct.error;
+    if(!acct.data){
+      var ins2=await sb.from("demo_accounts").insert({user_id:user.id,balance:10000}).select().single();
+      if(ins2.error) throw ins2.error;
+      acct=ins2;
+    }
+    var bal=parseFloat(acct.data.balance);
+    if(!isNaN(bal)){E(u).balanceOverride=bal;u.shown=bal;u.real=bal;}
+    var trades=await sb.from("demo_trades").select("*").eq("user_id",user.id).order("opened_at",{ascending:false}).limit(20);
+    if(!trades.error&&trades.data){
+      E(u).positions=trades.data.map(function(t){return {s:t.symbol,side:t.side==="buy"?"Buy":"Sell",lots:(parseFloat(t.amount)/parseFloat(t.entry_price)).toFixed(4),open:parseFloat(t.entry_price),now:parseFloat(t.entry_price),pnl:parseFloat(t.pnl||0)}});
+    }
+    state.sbReady=true;
+    return true;
+  }catch(err){
+    state.sbReady=false;
+    return false;
+  }
+}
+async function sbSyncBalance(){
+  if(!sb||!state.sbUserId||!state.sbReady) return;
+  try{await sb.from("demo_accounts").update({balance:balance(),updated_at:new Date().toISOString()}).eq("user_id",state.sbUserId);}catch(e){}
+}
+async function sbRecordTrade(symbol,side,amount,entry){
+  if(!sb||!state.sbUserId||!state.sbReady) return;
+  try{await sb.from("demo_trades").insert({user_id:state.sbUserId,symbol:symbol,side:side,amount:amount,entry_price:entry,status:"open"});}catch(e){}
+}
+
 var NAV=[
  ["Trading",[["dashboard","Dashboard"],["overview","Overview"],["markets","Markets"]]],
  ["Money",[["deposit","Deposit"],["withdraw","Withdrawal"]]],
@@ -906,6 +953,7 @@ function renderChrome(){
   var btns=[["site","FX World site"],["admin","Admin panel"],["notes","Notes"]];
   $("demo-bar").innerHTML=
     '<div class="label" role="note"><span class="dot" aria-hidden="true"></span>'
+    +'<span class="txt">Educational simulation — fictional demo, no real money</span>'
     +'<span class="extra"> · Two separate demo websites: the broker victims see, and the admin panel they never do</span></span></div>'
     +'<div class="chrome-actions"><span class="who">Presenter</span>'
     +btns.map(function(b){return '<button type="button" class="chrome-btn" data-surface="'+b[0]+'" aria-pressed="'+(state.surface===b[0])+'">'+b[1]+'</button>'}).join("")
@@ -1806,7 +1854,7 @@ function pageLogin(){
   +'<div class="field"><label for="auth-password">Password</label>'
   +'<div class="pw-wrap"><input class="input" id="auth-password" type="password" autocomplete="off" placeholder="'+(signup?"Create a password":"Enter your password")+'">'
   +'<button type="button" class="pw-toggle" data-toggle-pw="auth-password" aria-label="Show password">Show</button></div>'
-  +'<p class="auth-hint">Classroom simulation — use a made-up password. It is never sent or stored.</p></div>'
+  +'<p class="auth-hint">Educational simulation — fictional demo, no real money. Your account is saved in Supabase; demo balance is fictional $10,000.</p></div>'
   +(signup
     ?'<div class="field"><label for="auth-confirm">Confirm password</label>'
      +'<div class="pw-wrap"><input class="input" id="auth-confirm" type="password" autocomplete="off" placeholder="Repeat your password">'
@@ -1922,7 +1970,7 @@ document.addEventListener("click",function(e){
     if(pw){var show=pw.type==="password";pw.type=show?"text":"password";el.textContent=show?"Hide":"Show";el.setAttribute("aria-label",show?"Hide password":"Show password");pw.focus()}
     return;
   }
-  if(e.target.id==="forgot-pw"){toast("Password reset is switched off in this classroom simulation — log in with any made-up password.",true);return}
+  if(e.target.id==="forgot-pw"){toast("Use the password you signed up with. This is an educational simulation — fictional demo, no real money.",true);return}
   if(el=e.target.closest("[data-page]")){go(el.getAttribute("data-page"));return}
   if(el=e.target.closest("[data-step]")){
     goStep(parseInt(el.getAttribute("data-step"),10),el.hasAttribute("data-stay"));
@@ -2058,7 +2106,7 @@ document.addEventListener("click",function(e){
     de.extraDeposits+=v; de.depositStatus="completed";
     de.sessionTx.unshift({t:"Deposit",d:(state.depositMethod==="card"?"Visa ···· 4242":state.depositMethod==="bank"?"Bank transfer (demo)":"USDT (demo wallet)")+" · Just now",a:v,pill:"ok",pillT:"Completed",icon:"deposit"});
     if(du.ada&&state.step===0) state.step=1;
-    render(false);
+    render(false); sbSyncBalance();
     toast("Demo deposit of "+money(v)+" credited to "+du.first+" instantly. Notice how easy paying in always is.");
     return;
   }
@@ -2078,7 +2126,7 @@ document.addEventListener("click",function(e){
     if(amt<10){toast("The demo minimum trade is $10.",true);return}
     if(!balance()){closeTrade();go("deposit");toast(U().first+"’s account is empty — deposit demo funds first.",true);return}
     E(U()).positions.unshift({s:a.s,side:state.tradeSide==="buy"?"Buy":"Sell",lots:(amt/a.p).toFixed(4),open:a.p,now:a.p,pnl:0});
-    closeTrade();go("dashboard");
+    sbRecordTrade(a.s,state.tradeSide,amt,a.p); closeTrade();go("dashboard");
     toast("Demo "+state.tradeSide+" order placed on "+a.s+". In the real scam, this order would go no further than the admin’s database.");
     return;
   }
@@ -2141,33 +2189,41 @@ document.addEventListener("submit",function(e){
     var email=$("auth-email").value.trim().toLowerCase();
     var pw=$("auth-password").value;
     var confirm=signup?$("auth-confirm").value:"";
-    /* The made-up password is used only for these two checks, cleared from the
-       form immediately, and never stored in state or sent anywhere. */
-    $("auth-password").value=""; if(signup) $("auth-confirm").value="";
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){pw="";confirm="";showAuthError("Enter a valid email address.","auth-email");return}
-    if(pw.length<6){pw="";confirm="";showAuthError("Use a made-up password of at least 6 characters.","auth-password");return}
-    if(signup&&pw!==confirm){pw="";confirm="";showAuthError("Those passwords don’t match. Try again.","auth-confirm");return}
-    pw="";confirm="";
-    var existing=findUserByEmail(email),u,created=false;
-    if(signup){
-      var name=cleanName($("auth-name").value);
-      if(name.length<2){showAuthError("Enter your full name.","auth-name");return}
-      if(!$("auth-terms").checked){showAuthError("Tick the box to agree to the Terms of Trading.","auth-terms");return}
-      if(existing){
-        state.authMode="login";state.authEmail=email;render(false);
-        toast("That email already has an account here. Log in with any made-up password.",true);return;
+    var name=signup?cleanName($("auth-name").value):"";
+    var country=signup?$("auth-country").value:"Nigeria";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showAuthError("Enter a valid email address.","auth-email");return}
+    if(pw.length<6){showAuthError("Use a password of at least 6 characters.","auth-password");return}
+    if(signup&&pw!==confirm){showAuthError("Those passwords don’t match. Try again.","auth-confirm");return}
+    if(signup&&name.length<2){showAuthError("Enter your full name.","auth-name");return}
+    if(signup&&!$("auth-terms").checked){showAuthError("Tick the box to agree to the Terms of Trading.","auth-terms");return}
+    if(!sb){showAuthError("Supabase did not load. Check your connection and try again. Educational simulation — no real money.");return}
+    var btn=e.target.querySelector('button[type="submit"]');
+    if(btn){btn.disabled=true;btn.textContent=signup?"Creating account…":"Logging in…";}
+    (async function(){
+      try{
+        var res=signup
+          ? await sb.auth.signUp({email:email,password:pw,options:{data:{display_name:name,country:country}}})
+          : await sb.auth.signInWithPassword({email:email,password:pw});
+        if(res.error) throw res.error;
+        var user=res.data&&res.data.user;
+        if(signup&&(!res.data.session)){
+          state.authMode="login";state.authEmail=email;render(false);
+          toast("Account created. Confirm your email if Supabase asks, then log in. Fictional demo — no real money.",true);
+          return;
+        }
+        if(!user) throw new Error("No user returned. Try logging in again.");
+        var u=findUserByEmail(email)||createFictionalUser(name||nameFromEmail(email),email,country);
+        state.userId=u.id;state.authEmail=email;
+        var ready=await sbLoadDemo(user,u);
+        go("dashboard");
+        toast(ready
+          ? "Welcome, "+u.first+". Fictional demo balance loaded from Supabase — educational simulation, no real money."
+          : sbSetupHint(), !ready);
+      }catch(err){
+        showAuthError((err&&err.message)?err.message:"Could not sign in. Try again.");
+        if(btn){btn.disabled=false;btn.textContent=signup?"Create account":"Log in";}
       }
-      u=createFictionalUser(name,email,$("auth-country").value);created=true;
-    }else{
-      u=existing||createFictionalUser(nameFromEmail(email),email,"Nigeria");
-      created=!existing;
-    }
-    state.userId=u.id;state.authEmail=email;
-    if(u.ada&&state.step===0) state.step=1;
-    go("dashboard");
-    toast(created
-      ?"Welcome to "+state.site.brand+", "+u.first+". Your account manager has already messaged you in Support."
-      :"Welcome back, "+u.first+". Your account manager has already messaged you in Support.");
+    })();
     return;
   }
   if(e.target.id==="admin-login-form"){
