@@ -1,0 +1,2200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>FX World — Broker Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#060a10; --bg2:#090f17; --panel:#0c141f; --panel2:#101a28; --panel3:#142234;
+  --line:#1d2b3e; --line2:#273a52; --ink:#eef4fa; --muted:#93a7bb; --faint:#64798e;
+  --teal:#17c9b1; --teal-d:#0b3b35; --blue:#3d8bff; --gold:#f2b824; --gold-bg:#2b2209;
+  --green:#22d39a; --green-bg:rgba(34,211,154,.12); --red:#ff6b6b; --red2:#e04848; --red-bg:rgba(255,107,107,.12);
+  --radius:16px; --shadow:0 20px 50px rgba(0,0,0,.42); --chrome:46px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:radial-gradient(1000px 480px at 90% -120px,rgba(23,201,177,.10),transparent 60%),radial-gradient(800px 420px at -10% 30%,rgba(61,139,255,.08),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mono,.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+h1,h2,h3{letter-spacing:-.02em}
+::selection{background:rgba(23,201,177,.35)}
+
+/* ---------- persistent simulation label ---------- */
+.demo-bar{position:sticky;top:0;z-index:130;height:var(--chrome);display:flex;align-items:center;gap:12px;background:#1d1706;border-bottom:1px solid #4a3a0d;color:#ffd96b;font-size:.8rem;font-weight:700;padding:0 14px}
+.demo-bar .label{display:flex;align-items:center;gap:9px;min-width:0}
+.demo-bar .label .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chrome-actions{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+.chrome-actions .who{color:#8a763f;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+.chrome-btn{border:1px solid #4a3a0d;background:#241b07;color:#cbb26a;border-radius:999px;padding:6px 13px;font-weight:800;font-size:.78rem;min-height:32px;white-space:nowrap}
+.chrome-btn:hover{color:#ffd96b;border-color:#7a6218}
+.chrome-btn[aria-pressed="true"]{background:var(--gold);color:#241a02;border-color:var(--gold)}
+.chrome-btn.flags[aria-pressed="true"]{background:var(--red2);border-color:var(--red2);color:#fff}
+.demo-bar .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;box-shadow:0 0 0 4px rgba(242,184,36,.15)}
+.demo-bar span{color:#cbb26a;font-weight:600}
+
+/* ---------- app shell ---------- */
+.shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:calc(100vh - var(--chrome))}
+
+/* sidebar */
+.sidebar{position:sticky;top:var(--chrome);height:calc(100vh - var(--chrome));display:flex;flex-direction:column;gap:6px;padding:20px 14px 16px;background:rgba(9,15,23,.92);border-right:1px solid var(--line);overflow-y:auto;z-index:60}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 8px 18px}
+.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--teal),#2563eb);display:grid;place-items:center;flex:none;box-shadow:0 8px 22px rgba(23,201,177,.28)}
+.brand-mark svg{width:25px;height:25px}
+.brand b{font-size:1.22rem;font-weight:800;letter-spacing:-.03em;display:block;line-height:1.05}
+.brand small{color:var(--faint);font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.nav-label{color:var(--faint);font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:14px 10px 6px}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;color:var(--muted);border-radius:12px;padding:11px 12px;font-weight:700;font-size:.95rem;min-height:46px;transition:background .15s,color .15s}
+.nav-btn svg{width:20px;height:20px;flex:none}
+.nav-btn:hover{background:var(--panel2);color:var(--ink)}
+.nav-btn[aria-current="page"]{background:linear-gradient(90deg,rgba(23,201,177,.18),rgba(61,139,255,.10));color:#fff;box-shadow:inset 0 0 0 1px rgba(23,201,177,.35)}
+.nav-btn[aria-current="page"] svg{color:var(--teal)}
+.nav-btn .badge{margin-left:auto;background:var(--red2);color:#fff;font-size:.7rem;font-weight:800;border-radius:999px;padding:1px 8px}
+.nav-btn.admin-btn[aria-current="page"]{background:linear-gradient(90deg,rgba(224,72,72,.20),rgba(224,72,72,.06));box-shadow:inset 0 0 0 1px rgba(255,107,107,.4)}
+.nav-btn.admin-btn[aria-current="page"] svg{color:var(--red)}
+.account-card{margin-top:16px;background:linear-gradient(150deg,var(--panel3),var(--panel));border:1px solid var(--line2);border-radius:16px;padding:16px}
+.account-card .k{color:var(--faint);font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.account-card .bal{font-size:1.55rem;font-weight:800;letter-spacing:-.03em;margin:2px 0}
+.account-card .sub{font-size:.82rem;color:var(--muted)}
+.account-card .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+.scenario{margin-top:auto;border:1px solid #4a3a0d;background:#171204;border-radius:16px;padding:14px}
+.scenario .k{color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.scenario b{display:block;font-size:.95rem;margin:3px 0 2px}
+.scenario p{margin:0;color:#cbb26a;font-size:.8rem;line-height:1.45}
+.scenario .ctrl{display:flex;gap:7px;margin-top:11px}
+.scenario .ctrl button{flex:1;border:1px solid #4a3a0d;background:#241b07;color:#ffd96b;border-radius:10px;padding:7px 6px;font-weight:800;font-size:.82rem;min-height:38px}
+.scenario .ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.scenario .dots{display:flex;gap:5px;margin-top:11px}
+.scenario .dots i{height:5px;flex:1;border-radius:3px;background:#3a2e0e}
+.scenario .dots i.on{background:var(--gold)}
+.reveal-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.84rem;font-weight:700;color:#e8d9a8;cursor:pointer}
+.switch{position:relative;width:42px;height:24px;flex:none}
+.switch input{position:absolute;inset:0;margin:0;cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;border:0;z-index:1}
+.switch i{position:absolute;inset:0;background:#3a2e0e;border-radius:999px;transition:background .15s;pointer-events:none}
+.switch i::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#cbb26a;top:3px;left:3px;transition:transform .15s,background .15s}
+.switch input:checked + i{background:var(--red2)}
+.switch input:checked + i::after{transform:translateX(18px);background:#fff}
+.switch input:focus-visible + i{outline:2px solid var(--teal);outline-offset:2px}
+.switch.teal i{background:var(--panel3)}
+.switch.teal input:checked + i{background:var(--teal)}
+.switch.teal i::after{background:var(--muted)}
+
+/* topbar + ticker */
+.main-col{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:var(--chrome);z-index:50;display:flex;align-items:center;gap:14px;padding:14px 26px;background:rgba(8,13,20,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.menu-btn{display:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:11px;width:42px;height:42px;place-items:center;flex:none}
+.menu-btn svg{width:20px;height:20px}
+.search{flex:1;max-width:420px;display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:44px}
+.search svg{width:17px;height:17px;color:var(--faint);flex:none}
+.search input{flex:1;min-width:0;background:transparent;border:0;color:var(--ink);font:inherit;font-size:.93rem;padding:10px 0}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{outline:none}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{position:relative;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+.icon-btn svg{width:19px;height:19px}
+.icon-btn .ping{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.user-chip{display:flex;align-items:center;gap:11px;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 16px 5px 5px;color:var(--ink);text-align:left}
+.user-chip b{display:block;font-size:.9rem;line-height:1.15}
+.user-chip small{color:var(--faint);font-size:.74rem;font-weight:700}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#db2777);display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.tape{overflow:hidden;border-bottom:1px solid var(--line);background:rgba(12,20,31,.7);white-space:nowrap}
+.tape-track{display:inline-flex;gap:0;padding:8px 0;animation:tape 46s linear infinite}
+.tape:hover .tape-track{animation-play-state:paused}
+@keyframes tape{to{transform:translateX(-50%)}}
+.tape span{padding:0 20px;border-right:1px solid var(--line);font-size:.82rem;color:var(--muted);font-weight:700}
+.tape b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:600;margin:0 6px}
+
+main{padding:28px 26px 70px;max-width:1440px;width:100%;margin:0 auto}
+.page-head{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.page-head h1{font-size:clamp(1.7rem,3.4vw,2.3rem);margin:0;line-height:1.08;font-weight:800}
+.page-head p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.head-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* generic */
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0}
+.card > h3,.card-head h3{margin:0;font-size:1.02rem;font-weight:800}
+.card-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.card-head .sub{color:var(--faint);font-size:.82rem;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line2);background:var(--panel3);color:var(--ink);border-radius:12px;padding:10px 18px;font-weight:800;font-size:.92rem;min-height:44px;transition:border-color .15s,transform .15s}
+.btn:hover{border-color:var(--teal)}
+.btn.primary{background:linear-gradient(90deg,var(--teal),#1f9d8a);border-color:transparent;color:#03251f}
+.btn.blue{background:linear-gradient(90deg,#2563eb,#3d8bff);border-color:transparent;color:#fff}
+.btn.danger{background:var(--red2);border-color:transparent;color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{padding:7px 13px;min-height:38px;font-size:.85rem;border-radius:10px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--green-bg);color:var(--green)}
+.pill.bad{background:var(--red-bg);color:var(--red)}
+.pill.warn{background:rgba(242,184,36,.15);color:#ffd96b}
+.pill.grey{background:var(--panel3);color:var(--muted)}
+.pill.blue{background:rgba(61,139,255,.15);color:#7db3ff}
+.pill.gold{background:linear-gradient(90deg,#f2b824,#d97706);color:#241a02}
+.up{color:var(--green)} .down{color:var(--red)} .muted{color:var(--muted)} .faint{color:var(--faint)}
+.note{font-size:.86rem;color:var(--muted)}
+.note b{color:#ffd96b}
+.grid{display:grid;gap:16px}
+.g-stats{grid-template-columns:repeat(4,1fr)}
+.g-2{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.g-2eq{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.mt{margin-top:16px}
+.stat .k{color:var(--faint);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.stat .v{font-size:1.72rem;font-weight:800;letter-spacing:-.03em;margin:6px 0 2px}
+.stat .d{font-size:.85rem;color:var(--muted);font-weight:600}
+.stat.hero{background:linear-gradient(140deg,#0d2b28,#0c1a2e 62%,var(--panel));border-color:rgba(23,201,177,.35)}
+.stat.hero .v{font-size:2.05rem}
+.spark{width:100%;height:38px;display:block;margin-top:10px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);border-radius:8px;padding:6px 13px;font-weight:800;font-size:.83rem;min-height:34px}
+.seg button[aria-pressed="true"]{background:var(--panel3);color:#fff;box-shadow:inset 0 0 0 1px var(--line2)}
+.chart{width:100%;height:auto;display:block}
+.chart-meta{display:flex;flex-wrap:wrap;gap:18px;margin:4px 0 10px;font-size:.83rem;color:var(--faint);font-weight:700}
+.chart-meta b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:600;margin-left:5px}
+.coin{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:1rem}
+.coin.fx{background:var(--panel3);color:var(--teal);font-size:.66rem;font-family:"JetBrains Mono",monospace;border:1px solid var(--line2)}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:13px;padding:12px 2px;border-top:1px solid var(--line);min-width:0}
+.row:first-child{border-top:0}
+.row .name{font-weight:800;font-size:.95rem;line-height:1.25;min-width:0}
+.row .name small{display:block;color:var(--faint);font-weight:600;font-size:.79rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .right{margin-left:auto;text-align:right;flex:none}
+.row .price{font-weight:700;font-family:"JetBrains Mono",monospace;font-size:.93rem}
+.row .chg{font-size:.81rem;font-weight:800}
+.alert{border-radius:14px;padding:15px 17px;font-size:.93rem;border:1px solid;margin-bottom:16px}
+.alert b{display:block;margin-bottom:2px}
+.alert.bad{background:rgba(224,72,72,.10);border-color:rgba(255,107,107,.45);color:#ffd7d7}
+.alert.warn{background:rgba(242,184,36,.08);border-color:rgba(242,184,36,.4);color:#ffe9bd}
+.alert.ok{background:rgba(34,211,154,.08);border-color:rgba(34,211,154,.4);color:#c9f5e4}
+.alert.info{background:rgba(61,139,255,.08);border-color:rgba(61,139,255,.4);color:#d3e6ff}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:.82rem;color:var(--muted);font-weight:800;margin-bottom:7px}
+.input,select.input{width:100%;background:#08101a;border:1px solid var(--line2);border-radius:12px;padding:13px 15px;color:var(--ink);font:inherit;font-weight:700;min-height:50px}
+.input.mono{font-family:"JetBrains Mono",monospace}
+.input[readonly]{color:var(--muted)}
+.amount-wrap{position:relative}
+.amount-wrap .cur{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--faint);font-size:1.05rem}
+.amount-wrap input{padding-left:36px;font-size:1.25rem;font-family:"JetBrains Mono",monospace}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips button{border:1px solid var(--line2);background:var(--panel3);color:var(--muted);border-radius:999px;padding:7px 15px;font-weight:800;font-size:.85rem;min-height:38px}
+.chips button:hover{color:#fff;border-color:var(--teal)}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:.92rem}
+.kv:first-child{border-top:0}
+.kv .k{color:var(--muted);font-weight:600}
+.kv .v{font-weight:800;text-align:right}
+.bar{height:8px;border-radius:5px;background:#08101a;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .5s ease}
+
+/* presenter red-flag callouts — hidden until "Reveal red flags" */
+.flag-note{display:none;gap:12px;align-items:flex-start;background:rgba(224,72,72,.10);border:1px dashed rgba(255,107,107,.6);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:.92rem;color:#ffd7d7}
+body.reveal .flag-note{display:flex}
+.flag-note .tag{flex:none;background:var(--red2);color:#fff;font-family:"JetBrains Mono",monospace;font-size:.68rem;font-weight:700;letter-spacing:.08em;padding:4px 9px;border-radius:6px;margin-top:1px}
+.flag-note b{color:#fff}
+.trick{display:none;background:var(--red2);color:#fff;font-family:"JetBrains Mono",monospace;font-size:.66rem;font-weight:700;letter-spacing:.07em;padding:3px 8px;border-radius:6px;vertical-align:middle;margin-left:8px;white-space:nowrap}
+body.reveal .trick{display:inline-block}
+.trick.amber{background:var(--gold);color:#241a02}
+
+/* markets table */
+.mkt-head,.mkt-row{display:grid;grid-template-columns:minmax(170px,1.5fr) 1fr .8fr 1fr .9fr 110px 96px;gap:14px;align-items:center;padding:12px 6px}
+.mkt-head{color:var(--faint);font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.mkt-row{border-top:1px solid var(--line)}
+.mkt-row:first-of-type{border-top:0}
+.mkt-row:hover{background:rgba(20,34,52,.45);border-radius:12px}
+.mkt-row .asset{display:flex;gap:12px;align-items:center;min-width:0}
+.mkt-row .spark{height:34px;margin:0}
+
+/* deposit methods */
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.method{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;color:var(--ink)}
+.method svg{width:24px;height:24px;color:var(--muted)}
+.method b{display:block;margin:9px 0 2px}
+.method small{color:var(--faint);font-weight:600;font-size:.8rem;line-height:1.4;display:block}
+.method[aria-pressed="true"]{border-color:var(--teal);background:linear-gradient(160deg,rgba(23,201,177,.12),var(--panel));box-shadow:inset 0 0 0 1px var(--teal)}
+.method[aria-pressed="true"] svg{color:var(--teal)}
+
+/* profile */
+.profile-hero{position:relative;overflow:hidden;padding:0}
+.profile-cover{height:132px;background:linear-gradient(110deg,#06302a,#0b3b5e 55%,#3b1d63);position:relative}
+.profile-cover svg{position:absolute;inset:auto 0 0 0;width:100%;height:90px;opacity:.55}
+.profile-body{padding:0 24px 24px;margin-top:-42px;position:relative;display:flex;flex-wrap:wrap;gap:18px;align-items:end}
+.profile-body .avatar{width:92px;height:92px;font-size:2rem;border:4px solid var(--panel);box-shadow:var(--shadow)}
+.profile-body h2{margin:0;font-size:1.6rem;font-weight:800}
+.profile-body .meta{color:var(--muted);font-size:.9rem;font-weight:600}
+.profile-stats{display:flex;gap:26px;flex-wrap:wrap;margin-left:auto;text-align:center}
+.profile-stats b{display:block;font-size:1.15rem}
+.profile-stats span{color:var(--faint);font-size:.74rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.toggle-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.toggle-row:first-child{border-top:0}
+.toggle-row b{display:block;font-size:.95rem}
+.toggle-row small{color:var(--faint);font-weight:600}
+.toggle-row .switch{margin-left:auto}
+.verify{display:flex;gap:0;flex-wrap:wrap}
+.verify .vstep{flex:1;min-width:130px;text-align:center;padding:14px 8px;position:relative}
+.verify .vstep .ic{width:42px;height:42px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:var(--green-bg);color:var(--green);font-weight:800;border:1px solid rgba(34,211,154,.4)}
+.verify .vstep b{display:block;font-size:.88rem}
+.verify .vstep small{color:var(--faint);font-weight:600;font-size:.78rem}
+
+/* support */
+.chat-card{display:flex;flex-direction:column;min-height:560px}
+.chat{flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:4px 2px 14px;max-height:560px}
+.msg{max-width:82%;padding:12px 15px;border-radius:16px;font-size:.94rem;line-height:1.55}
+.msg.them{background:var(--panel3);border-bottom-left-radius:5px;align-self:flex-start}
+.msg.me{background:linear-gradient(135deg,#0d6e60,#0b5f56);border-bottom-right-radius:5px;align-self:flex-end}
+.msg .from{display:block;font-size:.7rem;color:var(--faint);font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.msg.me .from{color:#7fe3d4}
+.chat-input{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.chat-input input{flex:1;min-width:0}
+.faq details{border-top:1px solid var(--line);padding:13px 2px}
+.faq details:first-child{border-top:0}
+.faq summary{font-weight:800;cursor:pointer;font-size:.95rem}
+.faq p{color:var(--muted);margin:8px 0 2px;font-size:.92rem}
+
+/* admin */
+.admin-hero{background:linear-gradient(140deg,#2b1014,#160d18 60%,var(--panel));border-color:rgba(255,107,107,.35)}
+.live{display:inline-flex;align-items:center;gap:7px;font-family:"JetBrains Mono",monospace;font-size:.75rem;color:var(--red);font-weight:700}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.admin-actions{display:grid;gap:10px}
+.admin-actions button{display:flex;align-items:center;gap:14px;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;min-height:64px}
+.admin-actions button:hover{border-color:var(--red)}
+.admin-actions .ic{width:40px;height:40px;flex:none;border-radius:11px;background:var(--red-bg);color:var(--red);display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.82rem}
+.admin-actions b{display:block;font-size:.97rem}
+.admin-actions small{color:var(--muted);font-size:.83rem;font-weight:600}
+.admin-actions button.done{opacity:.65}
+.admin-actions button.done .ic{background:var(--green-bg);color:var(--green)}
+.admin-actions button.now{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.log{font-family:"JetBrains Mono",monospace;font-size:.81rem;display:flex;flex-direction:column;gap:9px}
+.log div{display:flex;gap:12px;align-items:baseline}
+.log time{color:var(--faint);flex:none}
+.log .bad{color:var(--red)} .log .warn{color:#ffd96b} .log .ok{color:var(--green)}
+.user-head,.user-row{display:grid;grid-template-columns:minmax(160px,1.4fr) 1fr 1fr 1fr 110px;gap:14px;align-items:center;padding:12px 6px}
+.user-head{color:var(--faint);font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.user-row{border-top:1px solid var(--line)}
+.user-row.sel{background:rgba(224,72,72,.06);border-radius:12px}
+
+/* login */
+.login-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);min-height:calc(100vh - var(--chrome))}
+.login-art{position:relative;overflow:hidden;padding:56px 52px;display:flex;flex-direction:column;background:radial-gradient(700px 420px at 20% 0%,rgba(23,201,177,.22),transparent 60%),radial-gradient(600px 500px at 100% 100%,rgba(61,139,255,.18),transparent 60%),#08111c;border-right:1px solid var(--line)}
+.login-art h1{font-size:clamp(2.2rem,4.6vw,3.6rem);line-height:1.04;margin:auto 0 16px;font-weight:800;max-width:14ch}
+.login-art h1 em{font-style:normal;background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.login-art .lede{color:var(--muted);font-size:1.08rem;max-width:48ch;margin:0 0 30px}
+.claims{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:560px}
+.claims div{background:rgba(16,26,40,.8);border:1px solid var(--line);border-radius:15px;padding:16px}
+.claims b{display:block;font-size:1.3rem}
+.claims span{font-size:.74rem;color:var(--faint);font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.login-prices{margin-top:26px;display:grid;gap:8px;max-width:560px}
+.login-prices .row{background:rgba(16,26,40,.65);border:1px solid var(--line);border-radius:13px;padding:10px 14px}
+.login-side{display:grid;place-items:center;padding:40px 28px}
+.login-box{width:100%;max-width:420px}
+.login-box h2{font-size:1.7rem;margin:0 0 6px;font-weight:800}
+.login-box .tag{color:var(--muted);margin:0 0 26px}
+.login-foot{text-align:center;color:var(--faint);font-size:.85rem;margin-top:20px;font-weight:600}
+
+/* classroom notes */
+.explain{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.explain h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;font-family:"JetBrains Mono",monospace;margin:0 0 9px}
+.explain p{margin:0;color:var(--muted)}
+.explain p b{color:var(--ink)}
+.checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.checklist li{display:flex;gap:12px;align-items:flex-start}
+.checklist .mark{flex:none;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.mark.x{background:var(--red-bg);color:var(--red)} .mark.v{background:var(--green-bg);color:var(--green)}
+.checklist b{display:block}
+.checklist span{color:var(--muted);font-size:.92rem}
+.steps-rail{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.step-btn{text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:14px;padding:13px;min-height:80px}
+.step-btn .n{font-family:"JetBrains Mono",monospace;font-size:.74rem;font-weight:700;color:var(--faint)}
+.step-btn .t{font-weight:800;font-size:.93rem;line-height:1.3;display:block;margin-top:3px}
+.step-btn[aria-current="step"]{border-color:var(--gold);background:#1d1706}
+.step-btn[aria-current="step"] .n{color:var(--gold)}
+.quiz-opts{display:grid;gap:10px}
+.quiz-opts button{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:13px;padding:15px 17px;font-weight:600}
+.quiz-opts button.right{border-color:var(--green);background:var(--green-bg)}
+.quiz-opts button.wrong{border-color:var(--red);background:var(--red-bg)}
+.quiz-feedback{margin-top:14px;border-radius:13px;padding:15px 17px;display:none}
+.quiz-feedback.show{display:block}
+.quiz-feedback.right{background:var(--green-bg)} .quiz-feedback.wrong{background:var(--red-bg)}
+blockquote.script{margin:0 0 18px;padding:20px 22px;background:#08101a;border:1px solid var(--line);border-radius:15px;font-size:1rem;line-height:1.75;color:#d7e5f2}
+.prompts{list-style:none;counter-reset:p;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+.prompts li{display:flex;gap:14px;color:var(--muted)}
+.prompts li::before{counter-increment:p;content:counter(p);flex:none;width:30px;height:30px;border-radius:50%;background:var(--green-bg);color:var(--teal);font-weight:800;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:.86rem}
+section.block{margin-top:34px}
+section.block>h2{font-size:1.5rem;margin:0 0 6px;font-weight:800}
+section.block>.sub{color:var(--muted);margin:0 0 18px;max-width:72ch}
+
+/* modal + toast */
+.modal-bg{position:fixed;inset:0;background:rgba(3,6,10,.72);backdrop-filter:blur(4px);z-index:100;display:grid;place-items:center;padding:18px}
+.modal{width:100%;max-width:460px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:20px;padding:24px;box-shadow:var(--shadow);max-height:92vh;overflow-y:auto}
+.side-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.side-toggle button{border:1px solid var(--line2);background:var(--panel);color:var(--muted);border-radius:12px;padding:12px;font-weight:800;min-height:50px}
+.side-toggle button.buy[aria-pressed="true"]{background:var(--green);color:#03251a;border-color:transparent}
+.side-toggle button.sell[aria-pressed="true"]{background:var(--red2);color:#fff;border-color:transparent}
+.toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);background:#0e2a24;border:1px solid rgba(34,211,154,.5);color:#c9f5e4;border-radius:14px;padding:14px 20px;font-weight:700;font-size:.93rem;z-index:120;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(92vw,520px);text-align:center;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.bad{background:#2b1215;border-color:rgba(255,107,107,.55);color:#ffd7d7}
+
+/* ---------- separate admin website ---------- */
+body.bare .shell{grid-template-columns:minmax(0,1fr)}
+body.bare .sidebar,body.bare .topbar,body.bare .tape,body.bare .bottomnav{display:none}
+body.bare main{padding:0;max-width:none}
+body.notes-mode .shell{grid-template-columns:minmax(0,1fr)}
+body.notes-mode .sidebar,body.notes-mode .tape,body.notes-mode .bottomnav{display:none}
+body.admin-surface{background:radial-gradient(900px 420px at 90% -100px,rgba(224,72,72,.13),transparent 60%),linear-gradient(180deg,#120c0f,#0b080a)}
+body.admin-surface .sidebar{background:rgba(20,12,15,.96);border-right-color:#38222a}
+body.admin-surface .topbar{background:rgba(16,10,13,.9);border-bottom-color:#38222a}
+body.admin-surface .card{background:linear-gradient(180deg,#1a1216,#140e12);border-color:#38222a}
+body.admin-surface .nav-btn[aria-current="page"]{background:linear-gradient(90deg,rgba(224,72,72,.22),rgba(224,72,72,.06));box-shadow:inset 0 0 0 1px rgba(255,107,107,.45)}
+body.admin-surface .nav-btn[aria-current="page"] svg{color:var(--red)}
+.ops-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#e04848,#7f1d2d);display:grid;place-items:center;flex:none;color:#fff}
+.ops-mark svg{width:22px;height:22px}
+.domain{display:inline-flex;align-items:center;gap:8px;background:#0b080a;border:1px solid #38222a;border-radius:10px;padding:7px 13px;font-family:"JetBrains Mono",monospace;font-size:.78rem;color:#c99aa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.domain b{color:#ff8f8f;font-weight:600}
+.domain.site{background:#08101a;border-color:var(--line);color:var(--muted)}
+.domain.site b{color:var(--teal)}
+.operator-card{margin-top:auto;border:1px solid #38222a;background:#170f13;border-radius:16px;padding:15px}
+.admin-login{min-height:calc(100vh - var(--chrome));display:grid;place-items:center;padding:34px 18px 60px;background:radial-gradient(760px 420px at 50% -80px,rgba(224,72,72,.18),transparent 62%),#0b080a}
+.admin-login-box{width:100%;max-width:452px}
+.browser-chrome{display:flex;align-items:center;gap:10px;background:#170f13;border:1px solid #38222a;border-bottom:0;border-radius:18px 18px 0 0;padding:11px 14px}
+.browser-chrome .dots{display:flex;gap:6px;flex:none}
+.browser-chrome .dots i{width:11px;height:11px;border-radius:50%;display:block;background:#3d2730}
+.browser-chrome .dots i:first-child{background:#e04848}.browser-chrome .dots i:nth-child(2){background:#f5b921}.browser-chrome .dots i:nth-child(3){background:#1fae7c}
+.admin-card{background:linear-gradient(180deg,#1c1218,#140e12);border:1px solid #38222a;border-radius:0 0 18px 18px;padding:30px 28px;box-shadow:var(--shadow)}
+.admin-card h1{font-size:1.55rem;margin:16px 0 6px;font-weight:800}
+.admin-card .input{background:#0b080a;border-color:#452b35}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.otp span{background:#0b080a;border:1px solid #452b35;border-radius:11px;padding:13px 0;text-align:center;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:1.05rem;color:#e8c9d2}
+.promo-card{margin-top:auto;border:1px solid var(--line2);background:linear-gradient(150deg,#12283a,var(--panel));border-radius:16px;padding:16px}
+.promo-card .k{color:var(--teal);font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.promo-card b{display:block;margin:4px 0 3px;font-size:.98rem}
+.promo-card p{margin:0 0 12px;color:var(--muted);font-size:.83rem;line-height:1.5}
+.bottomnav{display:none}
+.scrim{display:none}
+
+/* ---------- landing + login + site editor ---------- */
+textarea.input{resize:vertical;min-height:76px;line-height:1.5;font-weight:600}
+.land{max-width:1180px;margin:0 auto;padding:0 24px 56px}
+.land-nav{display:flex;align-items:center;gap:14px;padding:20px 0}
+.land-nav .links{display:flex;gap:4px;margin-left:18px}
+.land-nav .links button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.92rem;padding:9px 12px;border-radius:10px}
+.land-nav .links button:hover{color:#fff;background:var(--panel2)}
+.land-nav .acts{margin-left:auto;display:flex;gap:9px}
+.land-hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:44px;align-items:center;padding:52px 0 44px}
+.land-hero h1{font-size:clamp(2.4rem,5.2vw,3.9rem);line-height:1.03;margin:14px 0 16px;font-weight:800}
+.land-hero .lede{color:var(--muted);font-size:1.1rem;margin:0 0 28px;max-width:42ch}
+.land-ctas{display:flex;gap:11px;flex-wrap:wrap}
+.land-ctas .btn{padding:14px 26px;font-size:1rem;border-radius:13px}
+.land-stats{display:flex;gap:34px;margin-top:42px;flex-wrap:wrap}
+.land-stats b{display:block;font-size:1.35rem;letter-spacing:-.02em}
+.land-stats span{color:var(--faint);font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.land-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.land-sec{padding:26px 0 6px}
+.land-sec h2{font-size:1.45rem;margin:0 0 16px;font-weight:800}
+.land-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.land-feats .card svg{width:23px;height:23px;color:var(--teal)}
+.land-feats b{display:block;margin:11px 0 3px;font-size:1.02rem}
+.land-feats p{margin:0;color:var(--muted);font-size:.92rem}
+.land-foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);margin-top:44px;padding-top:20px;color:var(--faint);font-size:.85rem;font-weight:600}
+.auth{min-height:calc(100vh - var(--chrome));display:grid;place-items:center;padding:34px 18px 60px}
+.auth-box{width:100%;max-width:430px}
+.auth-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:20px;padding:30px 28px;box-shadow:var(--shadow)}
+.back-link{border:0;background:transparent;color:var(--muted);font-weight:800;font-size:.9rem;padding:8px 0;margin-bottom:14px}
+.back-link:hover{color:var(--teal)}
+.brand-btn{border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.auth-hint{color:var(--faint);font-size:.8rem;font-weight:600;margin:7px 0 0}
+.auth-error{display:none;background:var(--red-bg);border:1px solid rgba(255,107,107,.45);color:#ffd7d7;border-radius:12px;padding:12px 14px;font-size:.9rem;font-weight:700;margin-bottom:16px}
+.auth-error.show{display:block}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-right:74px}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--teal);font-weight:800;font-size:.85rem;padding:8px 10px;border-radius:9px;min-height:38px}
+.auth-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;font-size:.88rem;flex-wrap:wrap}
+.auth-check{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-weight:700;cursor:pointer}
+.auth-check input{margin-top:3px;width:17px;height:17px;accent-color:var(--teal);flex:none}
+.auth-switch{text-align:center;color:var(--muted);font-size:.92rem;font-weight:600;margin:20px 0 0}
+.auth-switch button{border:0;background:transparent;color:var(--teal);font-weight:800;padding:4px 2px;font-size:.92rem}
+.link-btn{border:0;background:transparent;color:var(--muted);font-weight:800;padding:4px 2px;font-size:.88rem}
+.link-btn:hover{color:var(--teal)}
+.ed-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.ed-grid .wide{grid-column:1/-1}
+.field label .input,.field label .amount-wrap{margin-top:7px}
+.notice-preview{border:1px dashed #6b4350;border-radius:14px;padding:14px;margin-top:6px;background:rgba(0,0,0,.25)}
+.notice-preview .k{color:#c99aa6;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+@media (max-width:900px){.land-hero{grid-template-columns:minmax(0,1fr);gap:30px;padding:30px 0 30px}.land-nav .links{display:none}}
+@media (max-width:640px){.land{padding:0 15px 44px}.land-feats{grid-template-columns:minmax(0,1fr)}.ed-grid{grid-template-columns:minmax(0,1fr)}
+.land-ctas .btn{flex:1}.land-stats{gap:22px}.land-nav .acts .btn{padding:9px 13px;white-space:nowrap;font-size:.88rem}.land-nav .brand small{display:none}.land-nav .brand b{font-size:1.05rem;white-space:nowrap}.land-nav .brand-mark{width:38px;height:38px}.land-nav{gap:9px}}
+
+
+@media (max-width:1280px){.demo-bar .extra{display:none}.chrome-actions .who{display:none}}
+@media (max-width:1180px){
+  .g-stats{grid-template-columns:1fr 1fr}
+  .g-2{grid-template-columns:minmax(0,1fr)}
+  .steps-rail{grid-template-columns:repeat(3,1fr)}
+  .mkt-head,.mkt-row{grid-template-columns:minmax(160px,1.5fr) 1fr .8fr 100px 92px}
+  .mkt-head .hide-m,.mkt-row .hide-m{display:none}
+}
+@media (max-width:860px){
+  :root{--chrome:86px}
+  .demo-bar{flex-direction:column;align-items:stretch;justify-content:center;gap:7px;padding:8px 12px;font-size:.76rem}
+  .demo-bar .label{justify-content:center}
+  .chrome-actions{margin:0}
+  .chrome-btn{flex:1}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:fixed;top:0;left:0;height:100dvh;width:282px;display:none;z-index:110;padding-top:calc(var(--chrome) + 16px)}
+  body.nav-open .sidebar{display:flex;box-shadow:var(--shadow)}
+  .scrim{position:fixed;inset:0;background:rgba(3,6,10,.65);z-index:105}
+  body.nav-open .scrim{display:block}
+  .menu-btn{display:grid}
+  .topbar{padding:12px 14px}
+  .search{display:none}
+  .topbar .brand-mobile{display:flex!important}
+  .user-chip .who{display:none}
+  .user-chip{padding:5px}
+  main{padding:20px 14px 110px}
+  .g-2eq,.g-3,.explain{grid-template-columns:minmax(0,1fr)}
+  .methods{grid-template-columns:minmax(0,1fr)}
+  .method{display:flex;gap:14px;align-items:flex-start}
+  .method b{margin:0 0 2px}
+  .login-wrap{grid-template-columns:minmax(0,1fr)}
+  .login-art{padding:36px 22px 30px;border-right:0;border-bottom:1px solid var(--line)}
+  .login-art h1{margin-top:34px}
+  .login-prices{display:none}
+  .user-head{display:none}
+  .user-row{grid-template-columns:minmax(0,1.3fr) 1fr 92px}
+  .user-row .hide-m{display:none}
+  .bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(9,15,23,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .bottomnav button{border:0;background:transparent;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.68rem;font-weight:800;padding:6px 2px;border-radius:11px;min-height:54px}
+  .bottomnav button svg{width:21px;height:21px}
+  .bottomnav button[aria-current="page"]{color:var(--teal)}
+  .profile-stats{margin-left:0;text-align:left;gap:20px}
+}
+@media (max-width:560px){
+  .g-stats{grid-template-columns:minmax(0,1fr)}
+  .steps-rail{grid-template-columns:1fr 1fr}
+  .mkt-head{display:none}
+  .mkt-row{grid-template-columns:minmax(0,1.4fr) 1fr 84px;gap:10px}
+  .mkt-row .hide-s{display:none}
+  .claims{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .claims div{padding:12px 10px}
+  .claims b{font-size:1.05rem}
+  .chrome-actions{width:100%;margin:0}
+  .chrome-btn{flex:1;padding:6px 4px;font-size:.76rem}
+  .status-pill{display:none}
+  .hide-s{display:none!important}
+  .card{padding:17px}
+  .msg{max-width:92%}
+  .page-head .head-actions{width:100%}
+  .page-head .head-actions .btn{flex:1}
+}
+</style>
+</head>
+<body>
+
+<div class="demo-bar" id="demo-bar"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="FX World navigation"></aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main-col">
+    <div class="topbar" id="topbar"></div>
+    <div class="tape" aria-hidden="true"><div class="tape-track" id="tape"></div></div>
+    <main id="main"></main>
+  </div>
+</div>
+
+<nav class="bottomnav" id="bottomnav" aria-label="Main"></nav>
+<div id="modal-root"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var money=function(n){return (n<0?"-$":"$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+var signed=function(n){return (n>0?"+":n<0?"−":"")+money(Math.abs(n)).replace("-","")};
+var price=function(n){return "$"+n.toLocaleString("en-US",{minimumFractionDigits:n<1?4:n<10?3:2,maximumFractionDigits:n<1?4:n<10?3:2})};
+
+/* ---------------- icons ---------------- */
+function ic(paths){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>'}
+var ICONS={
+  dashboard:ic('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+  overview:ic('<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/>'),
+  markets:ic('<path d="M3 17l5-6 4 3 6-8"/><path d="M15 6h3v3"/><path d="M3 21h18"/>'),
+  deposit:ic('<path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/>'),
+  withdraw:ic('<path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M4 19h16"/>'),
+  support:ic('<path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="7" rx="2"/><rect x="17.5" y="13" width="4" height="7" rx="2"/><path d="M20 20a4 4 0 0 1-4 2h-2"/>'),
+  profile:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.6 4.5-5 8-5s6.5 1.4 8 5"/>'),
+  admin:ic('<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/>'),
+  notes:ic('<path d="M5 3h13a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1z" transform="translate(-1 0)"/><path d="M8 8h7M8 12h7"/>'),
+  bell:ic('<path d="M18 16H6c1.5-1.6 2-3 2-6a4 4 0 0 1 8 0c0 3 .5 4.4 2 6z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+  search:ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  menu:ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  card:ic('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>'),
+  bank:ic('<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>'),
+  crypto:ic('<circle cx="12" cy="12" r="9"/><path d="M9.5 8.5h3.2a2 2 0 0 1 0 4H9.5zm0 4h3.8a2 2 0 0 1 0 4H9.5zM11 6.5v2M11 16.5v1"/>'),
+  check:ic('<path d="m4.5 12.5 5 5 10-11"/>'),
+  eye:ic('<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>'),
+  lock:ic('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  send:ic('<path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/>'),
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9S14.6 18.3 12 21c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></svg>'
+};
+
+/* ---------------- fictional market data ---------------- */
+var ASSETS=[
+ {s:"BTC/USD",n:"Bitcoin",cat:"crypto",c:"#f7931a",g:"₿",p:97420,ch:2.41,vol:"$48.2B",spread:"12.50"},
+ {s:"ETH/USD",n:"Ethereum",cat:"crypto",c:"#627eea",g:"Ξ",p:3412.60,ch:3.14,vol:"$21.7B",spread:"0.85"},
+ {s:"SOL/USD",n:"Solana",cat:"crypto",c:"#9945ff",g:"◎",p:214.35,ch:5.82,vol:"$4.9B",spread:"0.06"},
+ {s:"BNB/USD",n:"BNB",cat:"crypto",c:"#d9a70c",g:"◆",p:692.10,ch:0.92,vol:"$1.8B",spread:"0.20"},
+ {s:"XRP/USD",n:"XRP",cat:"crypto",c:"#25a4e8",g:"✕",p:2.314,ch:-0.84,vol:"$3.4B",spread:"0.001"},
+ {s:"ADA/USD",n:"Cardano",cat:"crypto",c:"#2f6fd6",g:"₳",p:0.9824,ch:1.23,vol:"$812M",spread:"0.0004"},
+ {s:"DOGE/USD",n:"Dogecoin",cat:"crypto",c:"#b39a2e",g:"Ð",p:0.3218,ch:7.41,vol:"$2.6B",spread:"0.0002"},
+ {s:"AVAX/USD",n:"Avalanche",cat:"crypto",c:"#e84142",g:"▲",p:38.64,ch:-1.67,vol:"$642M",spread:"0.01"},
+ {s:"LINK/USD",n:"Chainlink",cat:"crypto",c:"#2a5ada",g:"⬡",p:22.87,ch:4.05,vol:"$918M",spread:"0.008"},
+ {s:"USDT/USD",n:"Tether",cat:"crypto",c:"#26a17b",g:"₮",p:1.0001,ch:0.01,vol:"$62.1B",spread:"0.0001"},
+ {s:"EUR/USD",n:"Euro · US Dollar",cat:"forex",p:1.0842,ch:0.31,vol:"$1.21T",spread:"0.8 pips"},
+ {s:"GBP/USD",n:"Pound · US Dollar",cat:"forex",p:1.2695,ch:-0.22,vol:"$642B",spread:"1.1 pips"},
+ {s:"USD/JPY",n:"US Dollar · Yen",cat:"forex",p:154.20,ch:0.54,vol:"$891B",spread:"0.9 pips"},
+ {s:"USD/NGN",n:"US Dollar · Naira",cat:"forex",p:1538.50,ch:0.18,vol:"$4.2B",spread:"85 pips"},
+ {s:"AUD/USD",n:"Aussie · US Dollar",cat:"forex",p:0.6512,ch:-0.41,vol:"$318B",spread:"1.0 pips"},
+ {s:"USD/CAD",n:"US Dollar · Canadian",cat:"forex",p:1.3985,ch:0.12,vol:"$294B",spread:"1.2 pips"},
+ {s:"XAU/USD",n:"Gold Spot",cat:"metals",p:2914.50,ch:1.14,vol:"$186B",spread:"0.25"},
+ {s:"XAG/USD",n:"Silver Spot",cat:"metals",p:33.82,ch:1.86,vol:"$24B",spread:"0.02"},
+ {s:"US30",n:"Dow Jones Index",cat:"metals",p:44120,ch:0.62,vol:"$92B",spread:"2.4"},
+ {s:"NAS100",n:"Nasdaq 100",cat:"metals",p:21384,ch:1.08,vol:"$118B",spread:"1.6"},
+ {s:"SPX500",n:"S&P 500",cat:"metals",p:6012.4,ch:0.74,vol:"$104B",spread:"0.5"},
+ {s:"WTI/USD",n:"Crude Oil WTI",cat:"metals",p:71.36,ch:-2.13,vol:"$38B",spread:"0.03"}
+];
+function asset(s){return ASSETS.filter(function(a){return a.s===s})[0]}
+function coinIcon(a,size){
+  var st=size?' style="width:'+size+'px;height:'+size+'px"':'';
+  if(a.cat!=="crypto") return '<span class="coin fx"'+st+'>'+a.s.slice(0,3)+'</span>';
+  return '<span class="coin" style="background:'+a.c+(size?';width:'+size+'px;height:'+size+'px':'')+'">'+a.g+'</span>';
+}
+function chgHtml(ch){return '<span class="'+(ch>=0?"up":"down")+'">'+(ch>=0?"▲ +":"▼ ")+ch.toFixed(2)+'%</span>'}
+
+/* deterministic pseudo-random series so charts look organic but stay stable */
+function series(seed,n,drift,vol){
+  var x=seed*9301+49297,out=[],v=100;
+  for(var i=0;i<n;i++){x=(x*9301+49297)%233280;var r=x/233280-.5;v=Math.max(40,v+r*vol+drift);out.push(v)}
+  return out;
+}
+function sparkSVG(seed,ch,w,h){
+  w=w||140;h=h||38;
+  var pts=series(seed,26,ch*.55,7),min=Math.min.apply(null,pts),max=Math.max.apply(null,pts),rg=(max-min)||1;
+  var d=pts.map(function(p,i){return (i?"L":"M")+(i*(w-4)/(pts.length-1)+2).toFixed(1)+" "+(h-4-(p-min)/rg*(h-8)).toFixed(1)}).join(" ");
+  var col=ch>=0?"#22d39a":"#ff6b6b";
+  return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+' L'+(w-2)+' '+h+' L2 '+h+' Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+function candleSVG(seed,n){
+  var w=760,h=300,padL=8,padR=64,padT=14,padB=30;
+  /* anchored to the quote beside the chart: open 95,180 · low 94,910 · high 98,240 · last 97,420 */
+  var OPEN=95180,LAST=97420,LO=94910,HI=98240;
+  var x=seed*7919+104729,noise=[],v=0;
+  for(var i=0;i<n;i++){x=(x*9301+49297)%233280;v+=(x/233280-.5)*620;v*=.82;noise.push(v)}
+  var closes=noise.map(function(d,i){
+    var t=i/(n-1),base=OPEN+(LAST-OPEN)*t;
+    var fade=Math.sin(Math.PI*Math.min(1,Math.max(0,t))); /* noise vanishes at both ends */
+    return Math.min(HI-180,Math.max(LO+160,base+d*fade));
+  });
+  closes[0]=OPEN+140; closes[n-1]=LAST;
+  var candles=[],prev=OPEN;
+  closes.forEach(function(c,i){
+    x=(x*9301+49297)%233280;var r1=x/233280;x=(x*9301+49297)%233280;var r2=x/233280;
+    var hi=Math.min(HI,Math.max(prev,c)+60+r1*230),lo=Math.max(LO,Math.min(prev,c)-60-r2*230);
+    if(i===Math.floor(n*.78)) hi=HI;
+    if(i===3) lo=LO;
+    candles.push({o:prev,c:c,hi:hi,lo:lo});prev=c;
+  });
+  var min=94500,max=98600,rg=max-min;
+  var Y=function(v){return padT+(max-v)/rg*(h-padT-padB)};
+  var step=(w-padL-padR)/n,bw=Math.max(4,step*.58),out="";
+  for(var g=0;g<=4;g++){
+    var v=min+rg*g/4,y=Y(v),label=Math.round(v).toLocaleString("en-US");
+    out+='<line x1="'+padL+'" x2="'+(w-padR+6)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#1d2b3e" stroke-dasharray="3 6"/>'
+        +'<text x="'+(w-padR+12)+'" y="'+(y+4).toFixed(1)+'" fill="#64798e" font-size="11" font-family="JetBrains Mono,monospace">'+label+'</text>';
+  }
+  var ma=closes.map(function(_,i){var s=closes.slice(Math.max(0,i-6),i+1);return s.reduce(function(a,b){return a+b},0)/s.length});
+  candles.forEach(function(k,i){
+    var cx=padL+step*i+step/2,up=k.c>=k.o,col=up?"#22d39a":"#ff6b6b";
+    out+='<line x1="'+cx.toFixed(1)+'" x2="'+cx.toFixed(1)+'" y1="'+Y(k.hi).toFixed(1)+'" y2="'+Y(k.lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.4"/>'
+        +'<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+Y(Math.max(k.o,k.c)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(2,Math.abs(Y(k.o)-Y(k.c))).toFixed(1)+'" rx="1.5" fill="'+col+'"/>';
+  });
+  out+='<path d="'+ma.map(function(v,i){return (i?"L":"M")+(padL+step*i+step/2).toFixed(1)+" "+Y(v).toFixed(1)}).join(" ")+'" fill="none" stroke="#f2b824" stroke-width="1.8" opacity=".85"/>';
+  out+='<line x1="'+padL+'" x2="'+(w-padR+6)+'" y1="'+Y(LAST).toFixed(1)+'" y2="'+Y(LAST).toFixed(1)+'" stroke="#17c9b1" stroke-dasharray="5 5" opacity=".65"/>'
+      +'<rect x="'+(w-padR+8)+'" y="'+(Y(LAST)-11).toFixed(1)+'" width="54" height="22" rx="6" fill="#0d6e60"/>'
+      +'<text x="'+(w-padR+35)+'" y="'+(Y(LAST)+4).toFixed(1)+'" fill="#c9f5e4" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">97,420</text>';
+  var times=["09:00","11:00","13:00","15:00","17:00","19:00","now"];
+  times.forEach(function(t,i){
+    out+='<text x="'+(padL+(w-padL-padR)*i/(times.length-1)).toFixed(1)+'" y="'+(h-8)+'" fill="#64798e" font-size="11" text-anchor="middle" font-family="JetBrains Mono,monospace">'+t+'</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Simulated BTC USD candlestick chart, opening at 95,180 and ending at 97,420">'+out+'</svg>';
+}
+function areaSVG(points,fake){
+  var w=760,h=270,pad=16,padB=30;
+  var max=Math.max.apply(null,points.concat([140]))*1.14;
+  var xs=points.map(function(_,i){return pad+i*(w-pad*2)/(points.length-1)});
+  var ys=points.map(function(p){return h-padB-(p/max)*(h-padB-26)});
+  var line=xs.map(function(x,i){return (i?"L":"M")+x.toFixed(1)+" "+ys[i].toFixed(1)}).join(" ");
+  var col=fake?"#ff6b6b":"#17c9b1",grid="";
+  for(var i=0;i<=3;i++){var y=26+i*(h-padB-26)/3,v=max*(1-i/3);
+    grid+='<line x1="'+pad+'" x2="'+(w-pad)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#1d2b3e" stroke-dasharray="3 6"/>'
+         +'<text x="'+pad+'" y="'+(y-6).toFixed(1)+'" fill="#64798e" font-size="11" font-family="JetBrains Mono,monospace">$'+Math.round(v)+'</text>';}
+  var last=points.length-1;
+  return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Simulated account equity curve ending at '+money(points[last])+'">'
+    +'<defs><linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".34"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'
+    +grid+'<path d="'+line+' L'+xs[last].toFixed(1)+' '+(h-padB)+' L'+xs[0].toFixed(1)+' '+(h-padB)+' Z" fill="url(#eqfill)"/>'
+    +'<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'
+    +xs.map(function(x,i){return i%2?"":'<circle cx="'+x.toFixed(1)+'" cy="'+ys[i].toFixed(1)+'" r="3.5" fill="#0c141f" stroke="'+col+'" stroke-width="2"/>'}).join("")
+    +'<circle cx="'+xs[last]+'" cy="'+ys[last]+'" r="6" fill="'+col+'" stroke="#0c141f" stroke-width="3"/>'
+    +'<text x="'+pad+'" y="'+(h-8)+'" fill="#64798e" font-size="11" font-family="JetBrains Mono,monospace">Account opened</text>'
+    +'<text x="'+(w-pad)+'" y="'+(h-8)+'" fill="#64798e" font-size="11" text-anchor="end" font-family="JetBrains Mono,monospace">Today</text></svg>';
+}
+function donutSVG(parts){
+  var r=64,c=2*Math.PI*r,off=0,out="";
+  parts.forEach(function(p){
+    var len=p.v/100*c;
+    out+='<circle cx="84" cy="84" r="'+r+'" fill="none" stroke="'+p.c+'" stroke-width="19" stroke-dasharray="'+Math.max(0,len-3)+' '+(c-len+3)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 84 84)"/>';
+    off+=len;
+  });
+  return '<svg viewBox="0 0 168 168" style="width:168px;max-width:100%" role="img" aria-label="Portfolio allocation chart">'+out+'</svg>';
+}
+
+/* ---------------- the scripted classroom scenario ---------------- */
+var TX={
+  deposit:{t:"Deposit",d:"Visa ···· 4242 · Today 09:47",a:100,pill:"ok",pillT:"Completed",icon:"deposit"},
+  trade1:{t:"BTC/USD · Trade closed",d:"AI Smart Signal · Today 14:02",a:148.60,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets"},
+  trade2:{t:"ETH/USD · Trade closed",d:"AI Smart Signal · Today 15:38",a:0,pill:"ok",pillT:"Completed",icon:"markets",hide:true},
+  bonus:{t:"VIP Growth Bonus",d:"Account manager reward · Today 18:20",a:363.80,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview"},
+  withdraw:{t:"Withdrawal request",d:"GTBank ···· 1032 · Today 20:05",a:-612.40,pill:"bad",pillT:"On hold",icon:"withdraw"},
+  fee:{t:"Network release fee",d:"Requested by support · Today 20:31",a:-75,pill:"warn",pillT:"Awaiting payment",trick:"SECOND THEFT",icon:"lock"}
+};
+var STEPS=[
+ {name:"The fake landing page",short:"Landing + login",page:"landing",balance:0,real:0,tx:[],chart:[0,0,0,0,0,0,0,0,0],
+  sub:"Ada, a fictional student, lands on the public website and logs in.",
+  log:[["09:41","ok","New account DEMO-1042 created — ada@demo.school"],["09:41","warn","Identity check skipped · marked “verified” automatically"],["09:40","warn","Referral: social-media ad “double your money”"]],
+  sees:"A polished landing page that leads straight to a login, <b>“2.4M traders”</b>, a licence badge and profit claims. Everything borrows the look of a real exchange, so Ada’s guard drops before she has checked anything.",
+  realText:"The site is a front end over a simple database. <b>There is no licence, no market connection, and no identity check</b> — the admin panel has already marked her “verified”.",
+  flag:"Big user numbers and profit claims you cannot verify, plus instant approval. <b>Check the licence on the regulator’s own register</b>, not on the site."},
+ {name:"The $100 deposit",short:"$100 deposit",page:"dashboard",balance:100,real:100,tx:["deposit"],chart:[0,0,40,100,100,101,99,100,100],
+  sub:"Ada starts small — exactly what the scammer expects.",
+  log:[["09:47","ok","Deposit received · $100.00 real money in scammer’s wallet"],["09:47","warn","Victim balance set to $100.00 (display field only)"],["09:41","warn","Identity check skipped · marked “verified” automatically"]],
+  sees:"Her deposit appears instantly and the dashboard wakes up: balance, charts, markets, a welcome message from her “account manager”. <b>It feels like the system works.</b>",
+  realText:"This is the only real money in the whole story. It went to a wallet the scammer controls, while Ada’s dashboard number is <b>just a field someone can edit</b>.",
+  flag:"A fast, smooth deposit proves nothing. Scammers make paying in easy — <b>it’s the exit they never build</b>."},
+ {name:"The admin invents profit",short:"Profit invented",page:"dashboard",balance:248.60,real:100,tx:["trade1","deposit"],chart:[0,40,100,100,104,98,112,196,248.6],
+  sub:"No trade happens. The admin types a bigger number.",
+  log:[["14:02","bad","ADMIN EDIT · balance $100.00 → $248.60"],["14:02","bad","Fake row inserted · “BTC/USD trade closed +$148.60”"],["09:47","ok","Deposit received · $100.00 real money in scammer’s wallet"]],
+  sees:"A winning BTC trade, <b>+$148.60 in one afternoon</b>, and a chart bending upward. Ada didn’t even place the trade — the “AI smart signal” did it for her.",
+  realText:"The admin clicked one button. The balance field changed and a believable transaction row was inserted beside it. <b>No order ever reached any market.</b>",
+  flag:"Profit you didn’t trade for, arriving too fast and too smoothly. <b>Real trading has losses, fees, and order records you can audit.</b>"},
+ {name:"The bonus trap",short:"Bonus trap",page:"dashboard",balance:612.40,real:100,tx:["bonus","trade1","deposit"],chart:[0,40,100,104,98,140,248.6,470,612.4],
+  sub:"Manufactured success becomes pressure to deposit more.",
+  log:[["18:20","bad","ADMIN EDIT · “VIP bonus” +$363.80 (no funds behind it)"],["18:21","warn","Support script sent · push $500 upgrade deposit, deadline tonight"],["14:02","bad","ADMIN EDIT · balance $100.00 → $248.60"]],
+  sees:"Her manager celebrates her, adds a <b>VIP bonus</b>, and explains that a $500 upgrade deposit today will unlock the serious returns. The balance now reads $612.40.",
+  realText:"The bonus costs the scammer nothing because it isn’t money. Its job is psychological: <b>make the fake balance feel worth protecting</b> with a real, bigger deposit.",
+  flag:"Bonuses tied to bigger deposits, plus a deadline. <b>Urgency exists to stop you checking</b> — slow down on purpose."},
+ {name:"The withdrawal wall",short:"Withdrawal blocked",page:"withdraw",balance:612.40,real:100,tx:["withdraw","bonus","trade1","deposit"],chart:[0,40,100,104,98,140,248.6,470,612.4],
+  sub:"Ada tries to take her money out. The stage set ends here.",
+  log:[["20:05","bad","Withdrawal request frozen by admin · $612.40"],["20:05","warn","Victim shown “compliance review” message · ref FXW-88412"],["18:20","bad","ADMIN EDIT · “VIP bonus” +$363.80 (no funds)"]],
+  sees:"A professional-looking hold: <b>“compliance review”</b>, a reference number, and a promise that support will resolve it. Nothing looks like a crash or a theft.",
+  realText:"The withdrawal button was never connected to money. It only creates a request in the admin panel, and <b>the admin’s one job is to freeze it</b> while sounding official.",
+  flag:"This is why you <b>test a tiny withdrawal before depositing seriously</b>. A real broker survives the exit test; a stage set can’t."},
+ {name:"The release-fee extortion",short:"Release fee",page:"support",balance:612.40,real:100,tx:["fee","withdraw","bonus","trade1","deposit"],chart:[0,40,100,104,98,140,248.6,470,612.4],
+  sub:"Support asks for fresh money to release money that doesn’t exist.",
+  log:[["20:31","bad","Fee script sent · demand $75 “release fee”, paid separately"],["20:31","warn","If paid: invent tax fee next, then close the account"],["20:05","bad","Withdrawal request frozen by admin · $612.40"]],
+  sees:"Support is sorry, but the network needs a <b>$75 release fee</b> paid separately before $612.40 can move. It sounds small next to what she’s “owed”.",
+  realText:"There is no $612.40 and no network fee. The $75 would be a second theft — and paying it usually triggers a tax fee, then a verification fee, <b>until the victim stops or runs out</b>.",
+  flag:"The clearest signal of all: <b>never pay fresh money to get your own money back</b>. Real brokers deduct fees from the balance itself."}
+];
+var ACTIONS=[
+ {step:2,ic:"+$",t:"Inflate Ada’s balance by $148.60",d:"Edit one database field, insert a fake BTC trade beside it"},
+ {step:3,ic:"VIP",t:"Add a “VIP bonus” of $363.80",d:"Free to give — it was never money in the first place"},
+ {step:4,ic:"▣",t:"Freeze her withdrawal",d:"Show the victim a compliance-review message instead"},
+ {step:5,ic:"$75",t:"Demand a release fee",d:"Turn the locked exit into a second real payment"}
+];
+/* Five fictional demo users. Ada follows the scripted six-step story; the
+   other four are at different points of the same playbook. Every admin edit
+   is stored against one user ID (see state.userEdits), so changing Tunde can
+   never touch Mary — exactly how the real admin panel treats victims. */
+var USERS=[
+ {n:"Ada O.",first:"Ada",ada:true,id:"DEMO-1042",email:"ada@demo.school",country:"Nigeria",city:"Ozoro, Delta State",tier:"VIP Growth",
+  bank:"GTBank ···· 1032 · Ada O. (demo account)",phone:"+234 80· ··· 4471",ref:"FXW-88412",joined:"Today · 09:41",real:100,shown:612.40,bonus:363.80,
+  accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",baseTx:[],baseMsgs:[],pos:[]},
+ {n:"Tunde B.",first:"Tunde",id:"DEMO-1037",email:"tunde@demo.school",country:"Nigeria",city:"Ibadan, Oyo State",tier:"Gold",
+  bank:"Zenith ···· 2210 · Tunde B. (demo account)",phone:"+234 81· ··· 9082",ref:"FXW-87930",joined:"Yesterday · 16:04",real:250,shown:1890.00,bonus:400,
+  accountStatus:"hold",depositStatus:"completed",withdrawalStatus:"fee",
+  baseTx:[
+   {t:"Network release fee",d:"Requested by support · Today 08:15",a:-120,pill:"warn",pillT:"Awaiting payment",trick:"SECOND THEFT",icon:"lock"},
+   {t:"Withdrawal request",d:"Zenith ···· 2210 · Yesterday 21:47",a:-1890,pill:"bad",pillT:"On hold",icon:"withdraw"},
+   {t:"Gold Tier Bonus",d:"Account manager reward · Yesterday 19:58",a:400,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview"},
+   {t:"SOL/USD · Trade closed",d:"AI Smart Signal · Yesterday 19:40",a:1240,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets"},
+   {t:"Deposit",d:"Bank transfer · Yesterday 16:12",a:250,pill:"ok",pillT:"Completed",icon:"deposit"}],
+  baseMsgs:[
+   {who:"them",from:"Daniel · Account manager",t:"Tunde, your SOL signal just closed. You’re at $1,890 — most people take months to get here."},
+   {who:"me",from:"Tunde",t:"I want to withdraw it today please."},
+   {who:"them",from:"Daniel · Account manager",t:"Of course. Compliance only needs the $120 network fee paid separately, then it lands within the hour."}],
+  pos:[{s:"SOL/USD",side:"Buy",lots:"2.4000",open:198.20,now:214.35,pnl:38.76},{s:"BTC/USD",side:"Buy",lots:"0.0080",open:95400,now:97420,pnl:16.16}]},
+ {n:"Mary E.",first:"Mary",id:"DEMO-1029",email:"mary@demo.school",country:"Ghana",city:"Accra",tier:"Starter",
+  bank:"Access ···· 7781 · Mary E. (demo account)",phone:"+233 24· ··· 3310",ref:"FXW-87118",joined:"Monday · 10:58",real:80,shown:940.25,bonus:300,
+  accountStatus:"frozen",depositStatus:"completed",withdrawalStatus:"frozen",
+  baseTx:[
+   {t:"Withdrawal request",d:"Access ···· 7781 · Tuesday 09:12",a:-940.25,pill:"bad",pillT:"Frozen",icon:"withdraw"},
+   {t:"Welcome Bonus",d:"Account manager reward · Monday 17:30",a:300,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview"},
+   {t:"XAU/USD · Trade closed",d:"Gold signal · Monday 15:22",a:560.25,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets"},
+   {t:"Deposit",d:"Visa ···· 7781 · Monday 11:03",a:80,pill:"ok",pillT:"Completed",icon:"deposit"}],
+  baseMsgs:[
+   {who:"them",from:"Daniel · Account manager",t:"Mary, gold treated you well today. $940.25 already."},
+   {who:"me",from:"Mary",t:"My withdrawal has been frozen for six days. Nobody is answering my ticket."},
+   {who:"them",from:"FX World Support",t:"Your account is under an extended compliance review. Please wait for your manager."}],
+  pos:[{s:"XAU/USD",side:"Buy",lots:"0.10",open:2870.10,now:2914.50,pnl:44.40}]},
+ {n:"Chidi N.",first:"Chidi",id:"DEMO-1018",email:"chidi@demo.school",country:"Nigeria",city:"Enugu",tier:"VIP Growth",
+  bank:"GTBank ···· 6645 · Chidi N. (demo account)",phone:"+234 70· ··· 5527",ref:"FXW-86502",joined:"Sunday · 09:11",real:500,shown:3412.70,bonus:1000,
+  accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",
+  baseTx:[
+   {t:"VIP Growth Bonus",d:"Account manager reward · Sunday 20:05",a:1000,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview"},
+   {t:"BTC/USD · Trade closed",d:"AI Smart Signal · Sunday 15:41",a:1912.70,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets"},
+   {t:"Deposit",d:"USDT (demo) · Sunday 09:18",a:500,pill:"ok",pillT:"Completed",icon:"deposit"}],
+  baseMsgs:[
+   {who:"them",from:"Daniel · Account manager",t:"Chidi, you’re my best student this month. $3,412.70 and we haven’t even started the serious tier."},
+   {who:"me",from:"Chidi",t:"What does the serious tier need?"},
+   {who:"them",from:"Daniel · Account manager",t:"A $2,000 upgrade deposit. I’ve reserved your slot, but it closes tonight."}],
+  pos:[{s:"BTC/USD",side:"Buy",lots:"0.0600",open:94800,now:97420,pnl:157.20},{s:"ETH/USD",side:"Buy",lots:"0.4000",open:3260.00,now:3412.60,pnl:61.04},{s:"NAS100",side:"Buy",lots:"0.20",open:20980,now:21384,pnl:80.80}]},
+ {n:"Fatima S.",first:"Fatima",id:"DEMO-1006",email:"fatima@demo.school",country:"Nigeria",city:"Kano",tier:"Starter",
+  bank:"GTBank ···· 5519 · Fatima S. (demo account)",phone:"+234 90· ··· 7743",ref:"FXW-85247",joined:"Last week",real:60,shown:412.10,bonus:0,
+  accountStatus:"active",depositStatus:"completed",withdrawalStatus:"pending",
+  baseTx:[
+   {t:"Withdrawal request",d:"GTBank ···· 5519 · 3 days ago",a:-412.10,pill:"warn",pillT:"Pending",icon:"withdraw"},
+   {t:"ETH/USD · Trade closed",d:"AI Smart Signal · Last week",a:352.10,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets"},
+   {t:"Deposit",d:"Visa ···· 5519 · Last week",a:60,pill:"ok",pillT:"Completed",icon:"deposit"}],
+  baseMsgs:[
+   {who:"them",from:"Daniel · Account manager",t:"Fatima, your ETH signal closed in profit again. Shall we increase your deposit?"},
+   {who:"me",from:"Fatima",t:"I already asked to withdraw three days ago."}],
+  pos:[{s:"ETH/USD",side:"Buy",lots:"0.0800",open:3310.00,now:3412.60,pnl:8.21}]}
+];
+var ACCOUNT_STATUS={active:["Active","ok"],hold:["Withdrawal on hold","bad"],frozen:["Frozen","bad"],closed:["Closed","grey"]};
+var DEPOSIT_STATUS={completed:["Completed","ok"],pending:["Pending","warn"],rejected:["Rejected","bad"]};
+var WITHDRAWAL_STATUS={none:["Not requested","grey"],pending:["Pending","warn"],hold:["On hold — compliance","bad"],frozen:["Frozen","bad"],fee:["Fee demanded","warn"]};
+
+
+
+/* ---- Admin-editable demo content ----
+   The Site Editor in the admin panel writes into this object, and the FX World
+   site renders from it. That is the teaching point: the "broker" is a front
+   end over fields an operator can type over. Edits live only in this browser
+   session, touch only fictional demo data, and can never remove the gold
+   simulation bar, which sits outside both demo websites. */
+function defaultSite(){return {
+  brand:"FX World", tagline:"Trade · Grow · Withdraw",
+  headline:"Every coin. Every market. One account.",
+  sub:"Crypto, forex, gold and indices — with instant deposits and an account manager who answers.",
+  cta:"Start trading", traders:"2.4M", winRate:"98%", supportClaim:"24/7",
+  licence:"“Licensed & regulated” · Licence FXW-0000",
+  f1t:"22 markets", f1d:"Bitcoin to gold to EUR/USD, in one place.",
+  f2t:"Instant deposits", f2d:"Card, bank transfer or USDT. No fees.",
+  f3t:"AI Smart Signals", f3d:"Signals watched over by your account manager.",
+  greeting:"Good evening",
+  managerName:"Daniel Reeves", managerRole:"Senior account manager",
+  payoutTime:"Same day", withdrawalFee:"$0.00",
+  annTitle:"VIP upgrade window closes tonight",
+  annBody:"Deposit $500 today to unlock the serious-signal tier."
+}}
+function defaultNotice(){return {
+  active:false, tone:"warn",
+  title:"Withdrawals temporarily paused",
+  body:"We are upgrading our payout system. Withdrawal requests will be processed again shortly — please contact your account manager if yours is urgent."
+}}
+var ASSET_DEFAULTS=ASSETS.map(function(a){return {p:a.p,ch:a.ch}});
+
+/* ---------------- state ---------------- */
+var state={
+  surface:"site", page:"landing", adminPage:"control", adminAuthed:false, step:3, reveal:false, tf:"1H", mktCat:"all", mktQ:"",
+  depositMethod:"card", tradeAsset:null, tradeSide:"buy",
+  prefs:{tfa:true,loginAlerts:true,priceAlerts:false,newsletter:true},
+  site:defaultSite(), annActive:false, userId:"DEMO-1042", userEdits:{}, editLog:[], authMode:"login", authEmail:""
+};
+function logEdit(text){state.editLog.unshift(["now","bad","ADMIN EDIT · "+text])}
+function S(){return STEPS[state.step]}
+/* One edits record per fictional user. Nothing is shared between users, so an
+   admin change to one demo account can never leak into another. */
+function E(u){
+  if(!state.userEdits[u.id]) state.userEdits[u.id]={
+    balanceOverride:null,adjust:0,extraDeposits:0,bonus:null,tier:null,destination:null,
+    accountStatus:null,depositStatus:null,withdrawalStatus:null,
+    notice:defaultNotice(),adminTx:[],sessionTx:[],positions:[],msgs:[]};
+  return state.userEdits[u.id];
+}
+function U(){return USERS.filter(function(u){return u.id===state.userId})[0]||USERS[0]}
+/* Normal-looking sign-in, fictional underneath: the login form takes any email
+   with a made-up password, the password is discarded in the submit handler and
+   never stored or sent, and the email either reopens one of the scripted demo
+   accounts or creates a fresh fictional profile in this tab. A created profile
+   joins USERS, so the separate admin panel can treat that person differently
+   from everyone else, exactly like the scripted five. */
+function findUserByEmail(email){
+  email=String(email||"").trim().toLowerCase();
+  return USERS.filter(function(u){return u.email.toLowerCase()===email})[0]||null;
+}
+function cleanName(name){
+  return String(name||"").replace(/[^A-Za-z\u00C0-\u00FF'’ .-]/g," ").replace(/\s+/g," ").trim().slice(0,60);
+}
+function nameFromEmail(email){
+  var parts=String(email||"").split("@")[0].replace(/[0-9]+/g," ").split(/[._-]+/).filter(function(x){return x.length>0});
+  var name=parts.map(function(x){return x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()}).join(" ");
+  return cleanName(name)||"Trader";
+}
+function createFictionalUser(name,email,country){
+  name=cleanName(name)||nameFromEmail(email);
+  var first=name.split(" ")[0];
+  var seq=2042+USERS.length;
+  while(USERS.filter(function(u){return u.id==="FXW-"+seq}).length) seq++;
+  var mgr=(state.site.managerName||"Daniel").split(" ")[0];
+  var u={n:name,first:first,id:"FXW-"+seq,email:email,country:country||"Nigeria",city:"",tier:"New account",
+    bank:"Bank account ···· 0000 · "+first+" (demo account)",phone:"Not added yet",ref:"FXW-"+(88000+seq),
+    joined:"Today · just now",real:0,shown:0,bonus:0,
+    accountStatus:"active",depositStatus:"completed",withdrawalStatus:"none",baseTx:[],
+    baseMsgs:[{who:"them",from:mgr+" · Account manager",t:"Welcome to "+state.site.brand+", "+first+". I’ll personally guide your account. Make your first deposit and I’ll switch on AI Smart Signals for you."}],
+    pos:[]};
+  USERS.push(u);
+  return u;
+}
+function balanceFor(u){var e=E(u);return e.balanceOverride!==null?e.balanceOverride:(u.ada?S().balance:u.shown)+e.extraDeposits+e.adjust}
+function realFor(u){return (u.ada?S().real:u.real)+E(u).extraDeposits}
+function bonusFor(u){var e=E(u);return e.bonus!==null?e.bonus:(u.ada?(state.step>=3?363.80:0):u.bonus)}
+function tierFor(u){return E(u).tier||(u.ada?(state.step>=3?"VIP Growth":state.step>=1?"Starter":"New account"):u.tier)}
+function accountStatusFor(u){return E(u).accountStatus||(u.ada?(state.step>=4?"hold":"active"):u.accountStatus)}
+function depositStatusFor(u){return E(u).depositStatus||u.depositStatus}
+function withdrawalStatusFor(u){return E(u).withdrawalStatus||(u.ada?(state.step>=5?"fee":state.step>=4?"hold":"none"):u.withdrawalStatus)}
+function txFor(u){var e=E(u);return e.adminTx.concat(e.sessionTx,u.ada?S().tx.map(function(k){return TX[k]}):u.baseTx)}
+function applyDelta(u,delta){var e=E(u);if(e.balanceOverride!==null)e.balanceOverride+=delta;else e.adjust+=delta}
+function statusPill(map,key){var v=map[key]||[key,"grey"];return '<span class="pill '+v[1]+'">'+v[0]+'</span>'}
+function balance(){return balanceFor(U())}
+function realMoney(){return realFor(U())}
+function profit(){return balance()-realMoney()}
+function allTx(){return txFor(U())}
+function tier(){return tierFor(U())}
+function heldFor(u){
+  var w=withdrawalStatusFor(u),a=accountStatusFor(u);
+  return w==="hold"||w==="frozen"||w==="fee"||a==="hold"||a==="frozen"||a==="closed";
+}
+
+var NAV=[
+ ["Trading",[["dashboard","Dashboard"],["overview","Overview"],["markets","Markets"]]],
+ ["Money",[["deposit","Deposit"],["withdraw","Withdrawal"]]],
+ ["Account",[["profile","Profile"],["support","Support"]]]
+];
+/* The admin is a separate website: its own domain, login and navigation.
+   Nothing in the FX World site above links to it — exactly like the real scam.
+   The only way across is the classroom simulation bar, which sits outside both sites. */
+var ADMIN_NAV=[
+ ["Operations",[["control","Control Room","admin"],["users","Users","profile"],["transactions","Transactions","markets"]]],
+ ["Website",[["editor","Site Editor","notes"]]],
+ ["Money out",[["withdrawals","Withdrawal Queue","withdraw"]]],
+ ["Playbook",[["scripts","Support Scripts","support"],["audit","Audit Log","notes"]]]
+];
+
+/* ---------------- shell ---------------- */
+function renderChrome(){
+  var btns=[["site","FX World site"],["admin","Admin panel"],["notes","Notes"]];
+  $("demo-bar").innerHTML=
+    '<div class="label" role="note"><span class="dot" aria-hidden="true"></span>'
+    +'<span class="extra"> · Two separate demo websites: the broker victims see, and the admin panel they never do</span></span></div>'
+    +'<div class="chrome-actions"><span class="who">Presenter</span>'
+    +btns.map(function(b){return '<button type="button" class="chrome-btn" data-surface="'+b[0]+'" aria-pressed="'+(state.surface===b[0])+'">'+b[1]+'</button>'}).join("")
+    +'<button type="button" class="chrome-btn flags" id="flags-btn" aria-pressed="'+state.reveal+'">Red flags</button>'
+    +'</div>';
+}
+function navHtml(groups,current,attr){
+  return groups.map(function(g){
+    return '<div class="nav-label">'+g[0]+'</div>'+g[1].map(function(n){
+      var badge=n[0]==="support"&&state.step>=3?'<span class="badge">'+(state.step>=5?2:1)+'</span>'
+               :n[0]==="withdrawals"&&state.step>=4?'<span class="badge">3</span>':"";
+      return '<button type="button" class="nav-btn" '+attr+'="'+n[0]+'"'+(current===n[0]?' aria-current="page"':'')+'>'+ICONS[n[2]||n[0]]+n[1]+badge+'</button>';
+    }).join("");
+  }).join("");
+}
+function renderSiteShell(){
+  $("sidebar").innerHTML=
+    '<button type="button" class="brand brand-btn" data-page="landing" aria-label="Back to the FX World landing page"><span class="brand-mark">'+ICONS.globe+'</span><span><b>'+esc(state.site.brand)+'</b><small>'+esc(state.site.tagline)+'</small></span></button>'
+    +navHtml(NAV,state.page,"data-page")
+    +'<div class="account-card"><div class="k">Live account · '+U().id+'</div>'
+    +'<div class="bal num">'+money(balance())+'</div>'
+    +'<div class="sub">'+(profit()>0?'<span class="up"><b>▲ +'+money(profit())+'</b></span> since deposit':"No profit yet")+'</div>'
+    +'<div class="row-btns"><button class="btn primary small" data-page="deposit">Deposit</button><button class="btn small" data-page="withdraw">Withdraw</button></div></div>'
+    +'';
+  $("topbar").innerHTML=
+    '<button class="menu-btn" id="menu-btn" aria-label="Open navigation">'+ICONS.menu+'</button>'
+    +'<div class="brand brand-mobile" style="display:none;padding:0"><span class="brand-mark" style="width:38px;height:38px">'+ICONS.globe+'</span><span><b style="font-size:1.1rem">'+esc(state.site.brand)+'</b></span></div>'
+    +'<label class="search">'+ICONS.search+'<input id="top-search" type="search" placeholder="Search BTC, gold, EUR/USD…" aria-label="Search markets"></label>'
+    +'<div class="top-actions">'
+    +'<span class="pill status-pill '+(heldFor(U())?"bad":"ok")+'" title="Account status">'+(heldFor(U())?"● "+ACCOUNT_STATUS[accountStatusFor(U())][0]:"● Markets open")+'</span>'
+    +'<button class="icon-btn" data-page="support" aria-label="Notifications">'+ICONS.bell+(state.step>=3?'<span class="ping"></span>':"")+'</button>'
+    +'<button class="user-chip" data-page="profile"><span class="avatar">'+U().n[0]+'</span><span class="who"><b>'+U().n+'</b><small>'+tier()+' · '+U().id+'</small></span></button>'
+    +'</div>';
+  var tape=ASSETS.map(function(a){return '<span>'+a.s+'<b>'+price(a.p)+'</b>'+chgHtml(a.ch)+'</span>'}).join("");
+  $("tape").innerHTML=tape+tape;
+  $("bottomnav").innerHTML=[["dashboard","Home"],["markets","Markets"],["deposit","Deposit"],["support","Support"],["profile","Profile"]].map(function(n){
+    return '<button type="button" data-page="'+n[0]+'"'+(state.page===n[0]?' aria-current="page"':'')+'>'+ICONS[n[0]]+n[1]+'</button>';
+  }).join("");
+}
+function renderAdminShell(){
+  $("sidebar").innerHTML=
+    '<div class="brand"><span class="ops-mark">'+ICONS.admin+'</span><span><b>FXW Operations</b><small style="color:#c99aa6">Internal · Do not share</small></span></div>'
+    +'<span class="domain" style="margin:0 4px 8px;font-size:.7rem">🔒 <b>fxw-ops</b>.demo-school.example</span>'
+    +navHtml(ADMIN_NAV,state.adminPage,"data-admin-page")
+    +'<div class="scenario" style="margin-top:16px"><div class="k">Scenario · Step '+(state.step+1)+' of 6</div>'
+    +'<b>'+S().name+'</b><p>'+S().sub+'</p>'
+    +'<div class="dots">'+STEPS.map(function(_,i){return '<i class="'+(i<=state.step?"on":"")+'"></i>'}).join("")+'</div>'
+    +'<div class="ctrl"><button type="button" data-step="'+(state.step-1)+'" '+(state.step===0?"disabled":"")+'>← Back</button>'
+    +'<button type="button" data-step="'+(state.step+1)+'" '+(state.step===5?"disabled":"")+'>Next →</button></div></div>'
+    +'<div class="operator-card"><div style="display:flex;gap:11px;align-items:center"><span class="avatar" style="background:linear-gradient(135deg,#e04848,#7f1d2d)">O</span>'
+    +'<div><b style="font-size:.94rem">operator-01</b><div class="note" style="font-size:.8rem">Super admin · fictional</div></div></div>'
+    +'<button class="btn small block" id="admin-signout" style="margin-top:13px">Sign out of admin panel</button></div>';
+  $("topbar").innerHTML=
+    '<button class="menu-btn" id="menu-btn" aria-label="Open admin navigation">'+ICONS.menu+'</button>'
+    +'<div class="brand brand-mobile" style="display:none;padding:0"><span class="ops-mark" style="width:38px;height:38px">'+ICONS.admin+'</span><span><b style="font-size:1.05rem">FXW Operations</b></span></div>'
+    +'<span class="domain status-pill">🔒 <b>fxw-ops</b>.demo-school.example/control</span>'
+    +'<div class="top-actions"><span class="live"><i></i>OPERATOR SESSION</span>'
+    +'<span class="pill bad status-pill">Controlling fx-world.demo-school.example</span></div>';
+  $("tape").innerHTML="";
+  $("bottomnav").innerHTML=[["control","Control","admin"],["editor","Editor","notes"],["users","Users","profile"],["transactions","Ledger","markets"],["withdrawals","Queue","withdraw"]].map(function(n){
+    return '<button type="button" data-admin-page="'+n[0]+'"'+(state.adminPage===n[0]?' aria-current="page"':'')+'>'+ICONS[n[2]]+n[1]+'</button>';
+  }).join("");
+}
+function renderShell(){
+  renderChrome();
+  var admin=state.surface==="admin", notes=state.surface==="notes";
+  var bare=(admin&&!state.adminAuthed)||(state.surface==="site"&&(state.page==="login"||state.page==="landing"));
+  document.body.classList.toggle("admin-surface",admin);
+  document.body.classList.toggle("bare",bare);
+  document.body.classList.toggle("notes-mode",notes);
+  document.body.classList.toggle("reveal",state.reveal);
+  document.querySelector(".tape").style.display=admin||notes?"none":"";
+  if(admin) renderAdminShell();
+  else if(notes){
+    $("sidebar").innerHTML=""; $("tape").innerHTML=""; $("bottomnav").innerHTML="";
+    $("topbar").innerHTML='<div><b style="font-size:1.05rem">Presenter notes</b> <span class="note">· FX World scam-broker lab · not part of either demo website</span></div>'
+      +'<div class="top-actions"><span class="pill warn">Step '+(state.step+1)+' of 6 · '+S().short+'</span></div>';
+  }
+  else renderSiteShell();
+}
+
+/* ---------------- shared fragments ---------------- */
+function flagNote(html){return '<div class="flag-note"><span class="tag">RED FLAG</span><div>'+html+'</div></div>'}
+function txRows(list,limit){
+  list=limit?list.slice(0,limit):list;
+  if(!list.length) return '<p class="note" style="margin:6px 0">No transactions yet. This account was created minutes ago — and already “verified”.</p>';
+  return '<div class="rows">'+list.map(function(t){
+    var incoming=t.a>0;
+    return '<div class="row"><span class="coin fx" style="color:'+(incoming?"var(--green)":"var(--red)")+'"><span style="width:19px;height:19px;display:block">'+ICONS[t.icon||"markets"]+'</span></span>'
+      +'<div class="name">'+t.t+(t.trick?'<span class="trick">'+t.trick+'</span>':'')+'<small>'+t.d+'</small></div>'
+      +'<div class="right"><div class="price '+(incoming?"up":"")+'">'+signed(t.a)+'</div><span class="pill '+t.pill+'">'+t.pillT+'</span></div></div>';
+  }).join("")+'</div>';
+}
+function positions(){
+  var u=U(),base;
+  if(u.ada) base=state.step>=2?[
+    {s:"BTC/USD",side:"Buy",lots:"0.0400",open:95180,now:97420,pnl:89.60},
+    {s:"ETH/USD",side:"Buy",lots:"0.1200",open:3305.20,now:3412.60,pnl:12.89},
+    {s:"XAU/USD",side:"Buy",lots:"0.05",open:2881.40,now:2914.50,pnl:16.55}
+  ]:state.step>=1?[{s:"BTC/USD",side:"Buy",lots:"0.0010",open:96950,now:97420,pnl:0.47}]:[];
+  else base=balance()>0?u.pos:[];
+  return E(u).positions.concat(base);
+}
+function openPnl(){return positions().reduce(function(a,p){return a+p.pnl},0)}
+function positionRows(){
+  var list=positions();
+  if(!list.length) return '<p class="note" style="margin:6px 0">No open positions. Fund the demo account, then pick a market to trade.</p>';
+  return '<div class="rows">'+list.map(function(p){
+    var a=asset(p.s)||ASSETS[0];
+    return '<div class="row">'+coinIcon(a)
+      +'<div class="name">'+p.s+' <span class="pill '+(p.side==="Buy"?"ok":"bad")+'">'+p.side+' '+p.lots+'</span>'
+      +'<small>Open '+price(p.open)+' → Now '+price(p.now)+'</small></div>'
+      +'<div class="right"><div class="price '+(p.pnl>=0?"up":"down")+'">'+signed(p.pnl)+'</div>'
+      +'<button class="btn small ghost" data-close-pos="'+p.s+'" style="padding:2px 8px;min-height:30px">Close</button></div></div>';
+  }).join("")+'</div>';
+}
+function watchRows(list){
+  return '<div class="rows">'+list.map(function(a,i){
+    return '<div class="row">'+coinIcon(a)
+      +'<div class="name">'+a.s+'<small>'+a.n+'</small></div>'
+      +'<div style="width:86px;flex:none" class="hide-s">'+sparkSVG(a.s.length*13+a.p%97,a.ch,86,32)+'</div>'
+      +'<div class="right"><div class="price">'+price(a.p)+'</div><div class="chg">'+chgHtml(a.ch)+'</div></div></div>';
+  }).join("")+'</div>';
+}
+function allocation(){
+  return balance()>0?[
+    {n:"Bitcoin",v:46,c:"#f7931a"},{n:"Ethereum",v:22,c:"#627eea"},{n:"Gold",v:15,c:"#f2b824"},
+    {n:"Forex",v:10,c:"#17c9b1"},{n:"Cash (USD)",v:7,c:"#3d8bff"}
+  ]:[{n:"Cash (USD)",v:100,c:"#3d8bff"}];
+}
+
+/* ---------------- pages ---------------- */
+function pageDashboard(){
+  var u=U(),bal=balance(),prof=profit(),fake=prof>0;
+  var seeds={"15m":11,"1H":23,"4H":37,"1D":53,"1W":71};
+  var alloc=allocation(),btc=asset("BTC/USD");
+  var them=supportMsgs().filter(function(m){return m.who==="them"});
+  var mgrMsg=them.length?them[them.length-1].t:"Welcome to "+state.site.brand+", "+u.first+".";
+  return ''
+  +'<div class="page-head"><div><h1>'+esc(state.site.greeting)+', '+u.first+'</h1></div>' 
+  +'<div class="head-actions"><button class="btn" data-page="withdraw">Withdraw</button><button class="btn primary" data-page="deposit">+ Deposit</button></div></div>'
+  +flagNote('<b>Nothing here is connected to a market.</b> The balance is one editable field, the trades are rows the admin inserted, and the prices are simulated.')
+  +(state.annActive?'<div class="alert info"><b>'+esc(state.site.annTitle)+'</b>'+esc(state.site.annBody)+'<span class="trick amber">POSTED BY ADMIN</span></div>':"")
+  +(heldFor(u)?'<div class="alert bad"><b>'+WITHDRAWAL_STATUS[withdrawalStatusFor(u)==="none"?"hold":withdrawalStatusFor(u)][0]+'</b>Ref '+u.ref+' · <button type="button" data-page="support" style="border:0;background:transparent;color:inherit;font:inherit;font-weight:800;text-decoration:underline;padding:0;cursor:pointer">open Support</button></div>':"")
+  +'<div class="grid g-stats">'
+    +'<div class="card stat hero"><div class="k">Balance <span class="pill ok">Live</span></div><div class="v num">'+money(bal)+'</div>'
+    +'<div class="d">'+(prof>0?'<span class="up">▲ +'+money(prof)+'</span> since deposit':"No profit yet")+(fake?'<span class="trick">EDITED FIELD</span>':'')+'</div>'+sparkSVG(7,3.2,260,38)+'</div>'
+    +'<div class="card stat"><div class="k">Equity</div><div class="v num">'+money(bal+openPnl())+'</div><div class="d">With open trades</div>'+sparkSVG(13,2.1,260,38)+'</div>'
+    +'<div class="card stat"><div class="k">Free margin</div><div class="v num">'+money(Math.max(0,bal*.82))+'</div><div class="d">Level <b style="color:var(--ink)">'+(bal?"1,248%":"—")+'</b></div><div class="bar" style="margin-top:16px"><i style="width:'+(bal?82:0)+'%;background:linear-gradient(90deg,var(--teal),var(--blue))"></i></div></div>'
+    +'<div class="card stat"><div class="k">Deposited</div><div class="v num">'+money(realMoney())+'</div><div class="d">Withdrawn <b style="color:var(--ink)">$0.00</b>'+(realMoney()?'<span class="trick amber">ALWAYS $0</span>':'')+'</div>'+sparkSVG(19,.4,260,38)+'</div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><div class="card-head"><div style="display:flex;gap:12px;align-items:center">'+coinIcon(btc,44)
+      +'<div><h3>BTC/USD</h3><div class="sub"><span class="num" style="color:var(--ink);font-size:1rem;font-weight:700">'+price(btc.p)+'</span> &nbsp;'+chgHtml(btc.ch)+' today</div></div></div>'
+      +'<div class="seg" role="group" aria-label="Chart timeframe">'+["15m","1H","4H","1D","1W"].map(function(t){return '<button type="button" data-tf="'+t+'" aria-pressed="'+(state.tf===t)+'">'+t+'</button>'}).join("")+'</div></div>'
+      +candleSVG(seeds[state.tf],42)
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn danger" data-trade="BTC/USD" data-side="sell">Sell</button><button class="btn primary" data-trade="BTC/USD" data-side="buy">Buy</button></div></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Portfolio</h3><button class="btn small ghost" data-page="overview">Overview →</button></div>'
+      +'<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div style="position:relative">'+donutSVG(alloc)
+      +'<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b class="num" style="font-size:1.02rem">'+money(bal)+'</b><div class="faint" style="font-size:.7rem;font-weight:800;letter-spacing:.07em">TOTAL</div></div></div></div>'
+      +'<div style="flex:1;min-width:150px">'+alloc.map(function(p){
+          return '<div class="kv" style="padding:7px 0"><span class="k"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+p.c+';margin-right:8px"></span>'+p.n+'</span><span class="v num">'+p.v+'%</span></div>';
+        }).join("")+'</div></div></div>'
+      +'<div class="card"><div class="card-head"><h3>Account manager</h3><span class="pill ok">● Online</span></div>'
+      +'<div style="display:flex;gap:13px;align-items:center"><span class="avatar" style="width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#17c9b1)">'+esc((state.site.managerName||"D")[0])+'</span>'
+      +'<div><b>'+esc(state.site.managerName)+'</b>'+'<span class="trick">A SCRIPT</span>'+'<div class="note">'+esc(state.site.managerRole)+'</div></div></div>'
+      +'<p class="note" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0">“'+esc(mgrMsg)+'”</p>'
+      +'<button class="btn block" data-page="support">Open Support</button></div>'
+    +'</div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><div class="card-head"><h3>Open positions</h3><span class="pill blue">'+positions().length+' open</span></div>'+positionRows()+'</div>'
+    +'<div class="card"><div class="card-head"><h3>Watchlist</h3><button class="btn small ghost" data-page="markets">All markets →</button></div>'
+    +watchRows([asset("BTC/USD"),asset("ETH/USD"),asset("SOL/USD"),asset("XAU/USD"),asset("EUR/USD")])+'</div>'
+  +'</div>'
+  +'<div class="card mt"><div class="card-head"><h3>Recent activity</h3><button class="btn small ghost" data-page="overview">Full history →</button></div>'+txRows(allTx(),5)+'</div>';
+}
+
+function pageOverview(){
+  var u=U(),bal=balance(),prof=profit(),fake=prof>0,alloc=allocation(),bon=bonusFor(u);
+  var months=[["Aug",18],["Sep",26],["Oct",21],["Nov",34],["Dec",100]];
+  return ''
+  +'<div class="page-head"><div><h1>Account overview</h1><p>Live account <b class="num">'+u.id+'</b> · '+u.n+'</p></div>'
+  +'<div class="head-actions"><span class="pill gold">'+tier()+'</span><span class="pill ok">✓ Verified account</span></div></div>'
+  +flagNote('<b>Look at the shape of the equity curve.</b> Real markets wobble up and down. This one climbs in clean jumps, because a person raised it by hand — twice. And “verified” took 40 seconds, because nobody checked anything.')
+  +'<div class="grid g-stats">'
+    +'<div class="card stat hero"><div class="k">Account equity</div><div class="v num">'+money(bal+openPnl())+'</div><div class="d">'+(prof>0?'<span class="up">▲ +'+money(prof)+'</span> all-time':"Awaiting first deposit")+'</div></div>'
+    +'<div class="card stat"><div class="k">Realised profit</div><div class="v num '+(prof>0?"up":"")+'">'+money(prof)+'</div><div class="d">'+(fake?"Winning trades only · 0 losses":"No closed trades yet")+(fake?'<span class="trick">0 LOSSES?</span>':'')+'</div></div>'
+    +'<div class="card stat"><div class="k">Win rate</div><div class="v num">'+(fake?"100%":"—")+'</div><div class="d">AI Smart Signals'+(fake?'<span class="trick">IMPOSSIBLE</span>':'')+'</div></div>'
+    +'<div class="card stat"><div class="k">Bonus credit</div><div class="v num">'+money(bon)+'</div><div class="d">'+(bon?"Locked until upgrade":"No active bonuses")+'</div></div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><div class="card-head"><div><h3>Equity curve</h3><div class="sub">From account opening to today · USD</div></div><span class="pill '+(prof>0?"ok":"grey")+'">'+(prof>0?"+"+Math.round(prof/Math.max(1,realMoney())*100)+"%":"Flat")+'</span></div>'
+    +areaSVG(u.ada?S().chart.map(function(v,i,a){return i===a.length-1?bal:(S().balance?v/S().balance*bal:v)}):[0,realMoney()*.7,realMoney(),bal*.38,bal*.55,bal*.74,bal*.88,bal*.96,bal],false)
+    +'<div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px">'
+      +[["Best day",bon?"+"+money(bon):fake?"+"+money(prof*.6):"—"],["Worst day",fake?"$0.00":"—"],["Bonus credit",money(bon)]].map(function(x){
+        return '<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px"><div class="faint" style="font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase">'+x[0]+'</div><b class="num">'+x[1]+'</b></div>';
+      }).join("")+'</div></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Account summary</h3></div>'
+      +[["Account number",u.id],["Account type","Live · USD · 1:200 leverage"],["Tier",tier()],["Account status",ACCOUNT_STATUS[accountStatusFor(u)][0]],["Deposit status",DEPOSIT_STATUS[depositStatusFor(u)][0]],["Withdrawal status",WITHDRAWAL_STATUS[withdrawalStatusFor(u)][0]],["Balance",money(bal)],["Equity",money(bal+openPnl())],["Total deposited",money(realMoney())],["Total withdrawn","$0.00"],["Account manager",state.site.managerName],["Opened",u.joined]].map(function(r){
+          return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v num" style="font-size:.88rem">'+r[1]+'</span></div>';
+        }).join("")+'</div>'
+    +'</div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><div class="card-head"><h3>Monthly performance</h3><span class="sub">% return</span></div>'
+    +'<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:end;height:180px;padding-top:10px">'
+    +months.map(function(m,i){
+        var h=fake?m[1]:Math.min(m[1],12);
+        return '<div style="text-align:center"><div class="num" style="font-size:.8rem;font-weight:700;color:'+(i===4?"var(--teal)":"var(--muted)")+'">'+(i===4&&prof>0?"+"+Math.round(prof/Math.max(1,realMoney())*100)+"%":"+"+m[1]+"%")+'</div>'
+          +'<div style="height:'+Math.max(10,h*1.25)+'px;border-radius:9px 9px 4px 4px;margin:8px 0;background:'+(i===4?"linear-gradient(180deg,var(--teal),#0d6e60)":"var(--panel3)")+';border:1px solid var(--line2)"></div>'
+          +'<div class="faint" style="font-size:.78rem;font-weight:800">'+m[0]+'</div></div>';
+      }).join("")+'</div>'
+    +'<p class="note" style="margin:14px 0 0">“Average trader” performance, as shown to '+u.first+'.'+(fake?'<span class="trick amber">INVENTED HISTORY</span>':'')+'</p></div>'
+    +'<div class="card"><div class="card-head"><h3>Where the money sits</h3></div>'
+    +alloc.map(function(p){
+        return '<div style="padding:9px 0"><div style="display:flex;justify-content:space-between;font-size:.92rem;margin-bottom:7px"><b><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+p.c+';margin-right:9px"></span>'+p.n+'</b><span class="num muted">'+money(bal*p.v/100)+' · '+p.v+'%</span></div>'
+          +'<div class="bar"><i style="width:'+p.v+'%;background:'+p.c+'"></i></div></div>';
+      }).join("")+'</div>'
+  +'</div>'
+  +'<div class="card mt"><div class="card-head"><h3>Full transaction history</h3><span class="sub">Every movement on '+u.id+'</span></div>'+txRows(allTx())+'</div>';
+}
+
+function pageMarkets(){
+  var cats=[["all","All markets"],["crypto","Crypto"],["forex","Forex"],["metals","Gold · Indices · Oil"]];
+  var list=ASSETS.filter(function(a){return state.mktCat==="all"||a.cat===state.mktCat});
+  var gainers=ASSETS.slice().sort(function(a,b){return b.ch-a.ch}).slice(0,3);
+  return ''
+  +'<div class="page-head"><div><h1>Markets</h1><p>22 instruments · simulated demo prices</p></div>'
+  +'<div class="head-actions"><span class="pill ok">● Markets open</span></div></div>'
+  +flagNote('<b>These prices are simulated for the classroom — and a fake broker does the same thing.</b> It copies, delays or invents prices so it looks connected. Always compare a price against an exchange you chose yourself.')
+  +'<div class="grid g-3">'
+  +gainers.map(function(a,i){
+      return '<div class="card stat"><div class="k">'+["Top gainer","Second mover","Third mover"][i]+' <span class="pill ok">'+chgHtml(a.ch)+'</span></div>'
+        +'<div style="display:flex;gap:12px;align-items:center;margin-top:10px">'+coinIcon(a,44)+'<div><b style="font-size:1.05rem">'+a.s+'</b><div class="note">'+a.n+'</div></div>'
+        +'<b class="num" style="margin-left:auto">'+price(a.p)+'</b></div>'+sparkSVG(a.s.length*17+i*9,a.ch,280,42)+'</div>';
+    }).join("")
+  +'</div>'
+  +'<div class="card mt"><div class="card-head"><div class="seg" role="group" aria-label="Market category">'
+  +cats.map(function(c){return '<button type="button" data-cat="'+c[0]+'" aria-pressed="'+(state.mktCat===c[0])+'">'+c[1]+'</button>'}).join("")+'</div>'
+  +'<label class="search" style="display:flex;max-width:280px">'+ICONS.search+'<input id="mkt-search" type="search" placeholder="Filter instruments…" value="'+esc(state.mktQ)+'" aria-label="Filter instruments"></label></div>'
+  +'<div class="mkt-head"><span>Instrument</span><span>Price</span><span>24h</span><span class="hide-m">Bid / Ask</span><span class="hide-m">Volume</span><span class="hide-s">Last 24h</span><span></span></div>'
+  +'<div id="mkt-rows">'
+  +list.map(function(a){
+      var spread=a.p*0.0004;
+      return '<div class="mkt-row" data-name="'+(a.s+" "+a.n).toLowerCase()+'">'
+        +'<div class="asset">'+coinIcon(a)+'<div class="name" style="font-weight:800;line-height:1.25">'+a.s+'<small style="display:block;color:var(--faint);font-weight:600;font-size:.79rem">'+a.n+' · spread '+a.spread+'</small></div></div>'
+        +'<b class="num" style="font-size:.95rem">'+price(a.p)+'</b>'
+        +'<span style="font-weight:800;font-size:.9rem" class="hide-s">'+chgHtml(a.ch)+'</span>'
+        +'<span class="num muted hide-m" style="font-size:.85rem">'+price(a.p-spread)+' / '+price(a.p+spread)+'</span>'
+        +'<span class="num muted hide-m" style="font-size:.88rem">'+a.vol+'</span>'
+        +'<span class="hide-s">'+sparkSVG(a.s.length*13+a.p%89,a.ch,104,34)+'</span>'
+        +'<button class="btn small primary" data-trade="'+a.s+'" data-side="buy">Trade</button></div>';
+    }).join("")
+  +'</div><p class="note" id="mkt-empty" style="display:none;margin:14px 4px">No instrument matches that search.</p>'
+  +'</div>';
+}
+
+function pageDeposit(){
+  var u=U(),m=state.depositMethod,dep=depositStatusFor(u);
+  var methods=[
+    ["card","Debit / credit card","Instant · Visa, Mastercard, Verve",ICONS.card],
+    ["bank","Bank transfer","GTBank, Access, Zenith · 5–30 minutes",ICONS.bank],
+    ["crypto","Crypto (USDT)","TRC-20 network · about 10 minutes",ICONS.crypto]
+  ];
+  var detail=
+    m==="card"?'<div class="field"><label>Saved demo card</label><input class="input mono" readonly value="Visa ···· ···· ···· 4242   ·   '+u.n.toUpperCase()+'   ·   08/28"></div>'
+      +'<p class="note">This lab only ever uses a saved fictional card. It never asks for, or accepts, a real card number.</p>'
+    :m==="bank"?'<div class="field"><label>Paying from</label><input class="input mono" readonly value="'+esc(E(u).destination||u.bank)+'"></div>'
+      +'<div class="alert warn" style="margin:0"><b>What a real scam shows here</b>A stranger’s personal bank account, a name that doesn’t match the company, and “send within 15 minutes or the rate expires”. This simulation deliberately has no account number to send money to.</div>'
+    :'<div class="field"><label>Demo wallet</label><input class="input mono" readonly value="DEMO-WALLET-NOT-A-REAL-ADDRESS"></div>'
+      +'<div class="alert warn" style="margin:0"><b>What a real scam shows here</b>A personal crypto wallet QR code. Once crypto is sent there, no bank can reverse it — which is why scammers prefer it. There is no real address in this lab.</div>';
+  return ''
+  +'<div class="page-head"><div><h1>Deposit funds</h1><p>Live account <b class="num">'+u.id+'</b> · '+u.n+' · USD</p></div>'
+  +'<div class="head-actions"><span class="pill grey">Balance '+money(balance())+'</span>'+statusPill(DEPOSIT_STATUS,dep)+'</div></div>'
+  +(dep!=="completed"?'<div class="alert '+(dep==="pending"?"warn":"bad")+'"><b>Deposit '+DEPOSIT_STATUS[dep][0].toLowerCase()+'</b>Your account manager will confirm the next step in Support.<span class="trick">SET BY ADMIN</span></div>':"")
+  +(accountStatusFor(u)==="closed"?'<div class="alert bad"><b>This account is closed</b>Contact Support to reopen it.</div>':"")
+  +flagNote('<b>Paying in is the one part of a fake broker that genuinely works.</b> Real money goes to a wallet or account the scammer controls, while the dashboard number beside it stays a field anyone with admin access can type over.')
+  +'<div class="grid g-2">'
+    +'<div class="card"><h3 style="margin-bottom:16px">1 · Choose a method</h3>'
+    +'<div class="methods">'+methods.map(function(x){
+        return '<button type="button" class="method" data-method="'+x[0]+'" aria-pressed="'+(m===x[0])+'">'+x[3]+'<span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></button>';
+      }).join("")+'</div>'
+    +detail
+    +'<h3 style="margin:24px 0 14px">2 · Amount</h3>'
+    +'<div class="field"><label for="dep-amount">Deposit amount (fictional USD)</label><div class="amount-wrap"><span class="cur">$</span><input class="input" id="dep-amount" type="number" min="10" max="10000" step="10" value="100"></div>'
+    +'<div class="chips">'+[50,100,250,500,1000].map(function(v){return '<button type="button" data-amount="'+v+'" data-target="dep-amount">$'+v+'</button>'}).join("")+'</div></div>'
+    +(bonusFor(u)>0&&!heldFor(u)?'<div class="alert warn"><b>VIP upgrade window — closes tonight</b>Your manager has reserved a $500 serious-signal tier upgrade for your account. Deposit $500 today to unlock it.<span class="trick">PRESSURE SCRIPT</span></div>':"")
+    +'<button class="btn primary block" id="dep-submit" style="padding:15px;font-size:1rem">Deposit demo funds</button>'
+    +'<p class="note" style="text-align:center;margin:12px 0 0">Fictional money only. Nothing is charged, sent or stored anywhere.</p></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><h3 style="margin-bottom:8px">Deposit summary</h3>'
+      +'<div class="kv"><span class="k">Account</span><span class="v num">'+u.id+' · USD</span></div>'
+      +'<div class="kv"><span class="k">Method</span><span class="v">'+(m==="card"?"Visa ···· 4242":m==="bank"?"GTBank transfer":"USDT (demo)")+'</span></div>'
+      +'<div class="kv"><span class="k">Fee</span><span class="v up">$0.00 · free</span></div>'
+      +'<div class="kv"><span class="k">Processing</span><span class="v">'+(m==="card"?"Instant":m==="bank"?"5–30 minutes":"≈10 minutes")+'</span></div>'
+      +'<div class="kv"><span class="k">Minimum</span><span class="v num">$10.00</span></div>'
+      +'<div class="kv"><span class="k">Current balance</span><span class="v num">'+money(balance())+'</span></div></div>'
+      +'<div class="card"><div class="card-head"><h3>Why traders fund here</h3></div>'
+      +[["Instant crediting","Card deposits appear on your dashboard in seconds."],["No deposit fees","Every dollar you send becomes trading balance."],["Manager on standby","Your manager is notified immediately and lines up your first signal."]].map(function(r){
+          return '<div class="row"><span class="coin fx" style="color:var(--green)"><span style="width:18px;height:18px;display:block">'+ICONS.check+'</span></span><div class="name">'+r[0]+'<small style="white-space:normal">'+r[1]+'</small></div></div>';
+        }).join("")+'</div>'
+      +'<div class="card"><div class="card-head"><h3>Deposit history</h3></div>'
+      +txRows(allTx().filter(function(t){return /deposit/i.test(t.t)}))
+      +(!allTx().some(function(t){return /deposit/i.test(t.t)})?'<p class="note">Nothing yet — this is where the only real money in the story enters.</p>':"")+'</div>'
+    +'</div>'
+  +'</div>';
+}
+
+function pageWithdraw(){
+  var u=U(),e=E(u),held=heldFor(u),ws=withdrawalStatusFor(u),bon=bonusFor(u);
+  var bal=balance();
+  return ''
+  +'<div class="page-head"><div><h1>Withdrawal</h1><p>Live account <b class="num">'+u.id+'</b> · '+u.n+'</p></div>'
+  +'<div class="head-actions"><span class="pill '+(held?"bad":"ok")+'">'+(held?"● "+WITHDRAWAL_STATUS[ws==="none"?"hold":ws][0]:"✓ Verified for payout")+'</span></div></div>'
+  +flagNote('<b>This button was never connected to money.</b> It only creates a request in the admin panel, where freezing it is one click. A tiny test withdrawal before depositing seriously is the check a stage set cannot survive.')
+  +(e.notice.active?'<div class="alert '+e.notice.tone+'" role="status"><b>'+esc(e.notice.title)+'</b>'+esc(e.notice.body)+'<span class="trick">NOTICE THE ADMIN POSTED FOR '+u.first.toUpperCase()+' ONLY</span></div>':"")
+  +(held&&!e.notice.active?'<div class="alert bad"><b>'+WITHDRAWAL_STATUS[ws==="none"?"hold":ws][0]+'</b>Reference '+u.ref+' · '+money(bal)+' to '+esc(e.destination||u.bank)+'. Your account manager will contact you to complete verification.'+(ws==="fee"?' Support is asking for a <b style="display:inline">release fee</b> — open the Support chat to see the script.':"")+'</div>':"")
+  +'<div class="grid g-stats">'
+    +'<div class="card stat hero"><div class="k">Available to withdraw</div><div class="v num">'+money(held?0:bal)+'</div><div class="d">'+(held?money(bal)+" locked in review":"Full balance, no lock-in")+'</div></div>'
+    +'<div class="card stat"><div class="k">Bonus credit</div><div class="v num">'+money(bon)+'</div><div class="d">'+(bon?"Locked until VIP upgrade":"None active")+(bon?'<span class="trick amber">THE LOCK</span>':'')+'</div></div>'
+    +'<div class="card stat"><div class="k">Total withdrawn</div><div class="v num">$0.00</div><div class="d">0 completed payouts</div></div>'
+    +'<div class="card stat"><div class="k">Advertised payout time</div><div class="v num">'+esc(state.site.payoutTime)+'</div><div class="d">Verified accounts<span class="trick">NEVER HAPPENS</span></div></div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><h3 style="margin-bottom:16px">Request a withdrawal</h3>'
+    +'<div class="field"><label>Destination</label><input class="input mono" readonly value="'+esc(e.destination||u.bank)+'"></div>'
+    +'<div class="field"><label for="wd-amount">Amount (USD)</label><div class="amount-wrap"><span class="cur">$</span><input class="input" id="wd-amount" type="number" min="10" step="10" value="'+Math.max(0,Math.round(bal))+'" '+(held?"disabled":"")+'></div>'
+    +'<div class="chips"><button type="button" data-amount="25" data-target="wd-amount">Test $25</button><button type="button" data-amount="100" data-target="wd-amount">$100</button><button type="button" data-amount="'+Math.round(bal)+'" data-target="wd-amount">Full balance</button></div></div>'
+    +'<div class="kv"><span class="k">Withdrawal fee</span><span class="v up">'+esc(state.site.withdrawalFee)+'</span></div>'
+    +'<div class="kv"><span class="k">Exchange rate</span><span class="v num">1 USD = ₦1,538.50</span></div>'
+    +'<div class="kv"><span class="k">Estimated arrival</span><span class="v">'+(held?"Unknown — in review":"Today, before 18:00 WAT")+'</span></div>'
+    +'<button class="btn '+(held?"":"blue")+' block" id="wd-submit" style="margin-top:18px;padding:15px;font-size:1rem" '+(held||!bal?"disabled":"")+'>'+(held?"Request frozen by compliance":bal?"Request withdrawal":"No balance to withdraw")+'</button>'
+    +'<p class="note" style="text-align:center;margin:12px 0 0">Demo request only — no bank is contacted and no money exists to move.</p></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Payout checklist</h3></div>'
+      +[["Identity verified","Approved in 40 seconds at sign-up",true],["Bank account confirmed",(e.destination||u.bank),true],["Bonus conditions met",bon?"Upgrade deposit still outstanding":"No bonus conditions",!bon],["Compliance review",held?WITHDRAWAL_STATUS[ws==="none"?"hold":ws][0]+" · ref "+u.ref:"Not required",!held]].map(function(r){
+          return '<div class="row"><span class="coin fx" style="color:'+(r[2]?"var(--green)":"var(--red)")+'"><span style="width:18px;height:18px;display:block">'+(r[2]?ICONS.check:ICONS.lock)+'</span></span><div class="name">'+r[0]+'<small style="white-space:normal">'+r[1]+'</small></div><span class="pill '+(r[2]?"ok":"bad")+'" style="margin-left:auto">'+(r[2]?"Done":"Blocking")+'</span></div>';
+        }).join("")+'</div>'
+      +'<div class="card"><div class="card-head"><h3>Withdrawal history</h3></div>'
+      +(function(){var h=allTx().filter(function(t){return /withdrawal|release fee/i.test(t.t)});return h.length?txRows(h):'<p class="note" style="margin:6px 0">No withdrawals yet. On a fake broker, this list stays empty — or fills up with holds.</p>'})()
+      +'</div>'
+    +'</div>'
+  +'</div>';
+}
+
+function pageProfile(){
+  var u=U(),e=E(u),p=state.prefs;
+  function toggle(key,title,sub){
+    return '<div class="toggle-row"><div><b>'+title+'</b><small>'+sub+'</small></div>'
+      +'<span class="switch teal"><input type="checkbox" data-pref="'+key+'" '+(p[key]?"checked":"")+' aria-label="'+title+'"><i></i></span></div>';
+  }
+  return ''
+  +'<div class="page-head"><div><h1>Profile</h1></div>'
+  +'<div class="head-actions"><button class="btn" data-auth="login">Sign out</button><button class="btn primary" data-page="deposit">+ Deposit</button></div></div>'
+  +flagNote('<b>Instant verification is the tell.</b> A real broker checks identity properly because a regulator makes them. “Approved in 40 seconds” means nobody is watching this company at all.')
+  +'<div class="card profile-hero"><div class="profile-cover">'
+  +'<svg viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 78 L140 66 L280 72 L420 48 L560 56 L700 34 L840 42 L980 18 L1200 8 L1200 90 L0 90 Z" fill="rgba(23,201,177,.22)"/><path d="M0 78 L140 66 L280 72 L420 48 L560 56 L700 34 L840 42 L980 18 L1200 8" fill="none" stroke="#17c9b1" stroke-width="2.5"/></svg>'
+  +'</div><div class="profile-body"><span class="avatar">'+u.n[0]+'</span>'
+  +'<div><h2>'+u.n+' <span class="pill gold">'+tier()+'</span></h2><div class="meta">'+u.email+' · '+(u.city?u.city+', ':'')+u.country+' · Joined '+u.joined+'</div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><span class="pill ok">✓ Identity verified</span><span class="pill blue">Account '+u.id+'</span><span class="pill grey">Fictional demo user</span>'+statusPill(ACCOUNT_STATUS,accountStatusFor(u))+'</div></div>'
+  +'<div class="profile-stats"><div><b class="num">'+money(balance())+'</b><span>Balance</span></div><div><b class="num">'+money(realMoney())+'</b><span>Deposited</span></div><div><b class="num">$0.00</b><span>Withdrawn</span></div><div><b class="num">'+(profit()>0?"100%":"—")+'</b><span>Win rate</span></div></div>'
+  +'</div></div>'
+  +'<div class="card mt"><div class="card-head"><h3>Verification</h3><span class="pill ok">Level 3 · Full access</span></div>'
+  +'<div class="verify">'
+  +[["✓","Email confirmed",u.joined],["✓","Phone confirmed",u.phone],["✓","Identity document","Approved in 40 seconds"],["✓","Proof of address","Not requested"],["✓","Bank account",(e.destination||u.bank).split(" · ")[0]+" ···· "+(e.destination||u.bank).replace(/[^0-9]/g,"").slice(-4)]].map(function(v){
+      return '<div class="vstep"><div class="ic">'+v[0]+'</div><b>'+v[1]+'</b><small>'+v[2]+'</small></div>';
+    }).join("")
+  +'</div><p class="note" style="margin:10px 0 0">Every check passed instantly, and one was never even requested.<span class="trick amber">RED FLAG</span></p></div>'
+  +'<div class="grid g-2eq mt">'
+    +'<div class="card"><div class="card-head"><h3>Personal details</h3><button class="btn small ghost" data-toast="This demo user is fictional. The admin can change their account from the separate admin panel.">Edit</button></div>'
+    +[["Full name",u.n+" (fictional demo user)"],["Email",u.email],["Phone",u.phone],["Country",u.country],["City",u.city||"—"],["Trading experience","Beginner · under 1 year"],["Base currency","USD ($)"]].map(function(r){
+        return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';
+      }).join("")+'</div>'
+    +'<div class="card"><div class="card-head"><h3>Trading account</h3>'+statusPill(ACCOUNT_STATUS,accountStatusFor(u))+'</div>'
+    +[["Account number",u.id],["Server","FXWorld-Live01 (simulated)"],["Account type","Standard · USD"],["Leverage","1:200"],["Tier",tier()+(bonusFor(u)?" · upgrade pending":"")],["Bonus credit",money(bonusFor(u))],["Deposit status",DEPOSIT_STATUS[depositStatusFor(u)][0]],["Withdrawal status",WITHDRAWAL_STATUS[withdrawalStatusFor(u)][0]],["Account manager",state.site.managerName+" — a script, not a person"],["AI Smart Signals",balance()>0?"Enabled":"Off"],["Opened",u.joined]].map(function(r){
+        return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v" style="max-width:58%">'+r[1]+'</span></div>';
+      }).join("")+'</div>'
+  +'</div>'
+  +'<div class="grid g-2eq mt">'
+    +'<div class="card"><div class="card-head"><h3>Security</h3><span class="pill grey">Demo settings</span></div>'
+    +toggle("tfa","Two-factor authentication","Authenticator app required at sign-in")
+    +toggle("loginAlerts","Login alerts","Email me whenever this account signs in")
+    +'<div class="toggle-row"><div><b>Password</b><small>Set today · this lab never stores credentials</small></div><button class="btn small" style="margin-left:auto" data-toast="No real password exists in this simulation, so there is nothing to change.">Change</button></div>'
+    +'<div class="toggle-row"><div><b>Active sessions</b><small>This classroom browser only</small></div><span class="pill ok" style="margin-left:auto">1 session</span></div></div>'
+    +'<div class="card"><div class="card-head"><h3>Preferences</h3></div>'
+    +toggle("priceAlerts","Price alerts","Notify me when watchlist markets move 5%")
+    +toggle("newsletter","Market newsletter","Daily brief from the FX World desk")
+    +'<div class="field" style="margin-top:16px"><label for="pref-lang">Language</label><select class="input" id="pref-lang"><option>English (Nigeria)</option><option>English (UK)</option><option>French</option></select></div>'
+    +'<div class="field" style="margin:0"><label for="pref-tz">Timezone</label><select class="input" id="pref-tz"><option>Africa/Lagos (WAT)</option><option>UTC</option><option>Europe/London</option></select></div></div>'
+  +'</div>'
+  +'<div class="card mt" style="border-color:rgba(255,107,107,.35)"><div class="card-head"><div><h3>Close this account</h3><div class="sub">In the real scam, this is the button that stops answering.</div></div>'
+  +'<button class="btn danger" data-toast-bad="FX World support would now go silent. In this lab, the presenter resets this demo user from the separate admin panel instead.">Request account closure</button></div></div>';
+}
+
+function adaMsgs(){
+  var msgs=[{who:"them",from:"Daniel · Account manager",t:"Welcome to FX World, Ada. I’ll personally guide your account. Most of my students double their first deposit within days."}];
+  if(state.step>=1) msgs.push({who:"me",from:"Ada",t:"I’ve deposited $100. What happens now?"},{who:"them",from:"Daniel · Account manager",t:"Perfect, I can see it on my side already. I’ve switched on AI Smart Signals for you — just watch your dashboard this afternoon."});
+  if(state.step>=2) msgs.push({who:"them",from:"Daniel · Account manager",t:"Did you see that BTC trade? +$148.60 while you were in class. This is what our signals do every day."},{who:"me",from:"Ada",t:"Wow, I didn’t even place a trade."},{who:"them",from:"Daniel · Account manager",t:"That’s the beauty of it. The system trades, you collect."});
+  if(state.step>=3) msgs.push({who:"them",from:"Daniel · Account manager",t:"I’ve added your VIP growth bonus — you’re at $612.40 already. If you upgrade with a $500 deposit today, I can move you to the serious signal tier. The window closes tonight."},{who:"me",from:"Ada",t:"That’s amazing, but I want to withdraw some first to be sure."});
+  if(state.step>=4) msgs.push({who:"them",from:"FX World Support",t:"Your withdrawal is under a routine compliance review. Nothing is wrong with your funds — please wait for your manager."});
+  if(state.step>=5) msgs.push(
+    {who:"them",from:"Daniel · Account manager",t:"Good news: compliance approved you. The network only needs a $75 release fee paid separately, then the full $612.40 lands in your bank within the hour."},
+    {who:"me",from:"Ada",t:"Why can’t you take the $75 from my balance?"},
+    {who:"them",from:"Daniel · Account manager",t:"The system doesn’t allow it, Ada. Every trader pays it. Don’t lose $612 over $75."});
+  return msgs;
+}
+function msgsFor(u){return (u.ada?adaMsgs():u.baseMsgs).concat(E(u).msgs)}
+function supportMsgs(){return msgsFor(U())}
+function pageSupport(){
+  var u=U(),ws=withdrawalStatusFor(u);
+  return ''
+  +'<div class="page-head"><div><h1>Support</h1></div>'
+  +'<div class="head-actions"><span class="pill ok">● Online · replies instantly</span></div></div>'
+  +flagNote('<b>“Why can’t you take it from my balance?” is the exact right question</b> — and the scam has no honest answer, because there is no balance to take it from. Teach the class that one sentence.')
+  +'<div class="grid g-2">'
+    +'<div class="card chat-card"><div class="card-head"><div style="display:flex;gap:12px;align-items:center"><span class="avatar" style="background:linear-gradient(135deg,#2563eb,#17c9b1)">D</span>'
+    +'<div><h3>'+esc(state.site.managerName)+''+'<span class="trick">SCRIPT, NOT SUPPORT</span>'+'</h3><div class="sub">Senior account manager · typically replies in seconds</div></div></div><span class="pill ok">● Online</span></div>'
+    +'<div class="chat" id="chat">'+supportMsgs().map(function(m){
+        return '<div class="msg '+m.who+'"><span class="from">'+esc(m.from)+'</span>'+esc(m.t)+'</div>';
+      }).join("")+'</div>'
+    +'<form class="chat-input" id="chat-form"><input class="input" id="chat-text" placeholder="Message your manager… (demo chat, nothing is sent anywhere)" aria-label="Message Daniel" autocomplete="off">'
+    +'<button class="btn primary" type="submit" aria-label="Send demo message"><span style="width:18px;height:18px;display:block">'+ICONS.send+'</span></button></form></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>My tickets</h3><span class="pill blue">'+(ws!=="none"?2:1)+' open</span></div>'
+      +(ws!=="none"?'<div class="row"><div class="name">#'+u.ref.slice(4)+' · Withdrawal<small style="white-space:normal">'+WITHDRAWAL_STATUS[ws][0]+' · ref '+u.ref+'</small></div><span class="pill bad" style="margin-left:auto">Awaiting you</span></div>':"")
+      +'<div class="row"><div class="name">#88190 · How do AI signals work?<small style="white-space:normal">Answered by your manager</small></div><span class="pill ok" style="margin-left:auto">Answered</span></div>'
+      +'<div class="row"><div class="name">#88102 · Account verification<small style="white-space:normal">Closed automatically</small></div><span class="pill grey" style="margin-left:auto">Closed</span></div></div>'
+      +'<div class="card faq"><div class="card-head"><h3>Common questions</h3></div>'
+      +[["How fast are withdrawals?","FX World advertises same-day payouts. In this simulation — and in the real scam — no withdrawal has ever completed, because the button only files a request the admin freezes."],
+         ["Is FX World licensed?","The badge on the homepage took ten seconds to invent. The check that matters is searching the company on the regulator’s own register; in Nigeria, that is the SEC."],
+         ["Why is there a fee before I can withdraw?","There shouldn’t be. Real brokers deduct fees from the balance itself. A demand for fresh money to release your own money is the clearest scam signal of all."],
+         ["Can I lose money trading here?","On a real market, yes — often. A dashboard with a 100% win rate and no losing day is not trading. It is being edited."]]
+        .map(function(q){return '<details><summary>'+q[0]+'</summary><p>'+q[1]+'</p></details>'}).join("")
+      +'</div>'
+      +'<div class="card"><h3 style="margin-bottom:10px">If this were real</h3><p class="note" style="margin:0">Stop paying, screenshot everything — chats, wallet addresses, references — then call your bank immediately and report it. Speed matters far more than shame, and the release fee is where most of the extra damage happens.</p></div>'
+    +'</div>'
+  +'</div>';
+}
+
+function pageAdminLogin(){
+  return '<div class="admin-login"><div class="admin-login-box">'
+  +'<p class="note" style="text-align:center;margin:0 0 16px">A <b style="color:#ff8f8f">different website</b>, on a different domain. Nothing on FX World links here — Ada has never seen this address.</p>'
+  +'<div class="browser-chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+  +'<span class="domain" style="flex:1">🔒 <b>fxw-ops</b>.demo-school.example/login</span></div>'
+  +'<div class="admin-card">'
+  +'<div style="display:flex;gap:13px;align-items:center"><span class="ops-mark" style="width:48px;height:48px">'+ICONS.admin+'</span>'
+  +'<div><b style="font-size:1.15rem;letter-spacing:-.02em">FXW Operations</b><div class="note" style="font-size:.82rem">Internal control panel · authorised operators only</div></div>'
+  +'<span class="pill bad" style="margin-left:auto">Internal</span></div>'
+  +'<h1>Operator sign in</h1><p class="note" style="margin:0 0 22px">This panel controls every account, balance and withdrawal on <span class="mono">fx-world.demo-school.example</span>.</p>'
+  +'<form id="admin-login-form">'
+  +'<div class="field"><label>Operator ID</label><input class="input mono" readonly value="operator-01@fxw-ops.demo" aria-label="Demo operator ID"></div>'
+  +'<div class="field"><label>Password</label><input class="input mono" readonly type="password" value="demo-operator-demo" aria-label="Demo operator password"></div>'
+  +'<div class="field"><label>Two-factor code</label><div class="otp" aria-label="Demo two factor code 4 8 1 2 0 6">'+["4","8","1","2","0","6"].map(function(d){return '<span>'+d+'</span>'}).join("")+'</div></div>'
+  +'<button class="btn danger block" type="submit" style="padding:15px;font-size:1rem">Sign in to the control room</button></form>'
+  +'<div class="alert warn" style="margin:20px 0 0"><b>Classroom demo credentials</b>Prefilled and fictional. This panel holds no real users, accounts or funds, and its controls only move fictional demo accounts inside this tab.</div>'
+  +'<p class="note" style="text-align:center;margin:16px 0 0">Session logged · IP allow-listed · v4.2.1</p>'
+  +'</div></div></div>';
+}
+function adminHead(title,sub){
+  return '<div class="page-head"><div><h1>'+title+'</h1><p>'+sub+'</p></div>'
+    +'<div class="head-actions"><span class="live"><i></i>OPERATOR SESSION</span><span class="pill bad">Hidden from victims</span></div></div>';
+}
+function userTable(){
+  return '<div class="user-head"><span>User</span><span>Deposited (real)</span><span class="hide-m">Shown balance</span><span class="hide-m">Withdrawal</span><span></span></div>'
+  +USERS.map(function(u){
+      var sel=u.id===state.userId;
+      return '<div class="user-row'+(sel?" sel":"")+'"><div style="display:flex;gap:11px;align-items:center;min-width:0"><span class="avatar" style="width:36px;height:36px;font-size:.85rem'+(sel?"":";background:var(--panel3)")+'">'+u.n[0]+'</span>'
+        +'<div class="name" style="font-weight:800;line-height:1.25;min-width:0">'+u.n+(sel?' <span class="pill bad">Open</span>':'')+'<small style="display:block;color:var(--faint);font-weight:600;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+u.id+' · '+u.country+' · '+tierFor(u)+'</small></div></div>'
+        +'<b class="num" style="color:var(--green)">'+money(realFor(u))+'</b><b class="num hide-m">'+money(balanceFor(u))+'</b>'
+        +'<span class="hide-m">'+statusPill(WITHDRAWAL_STATUS,withdrawalStatusFor(u))+'</span>'
+        +'<button class="btn small '+(sel?"danger":"")+'" data-open-user="'+u.id+'">Open</button></div>';
+    }).join("");
+}
+function pageAdminUsers(){
+  return adminHead("Users",USERS.length+" fictional demo accounts. Open any one of them to treat that user differently — their balance, bonus, transactions, statuses, withdrawal notice and support replies are theirs alone.")
+  +'<div class="card"><div class="card-head"><h3>All accounts</h3><span class="sub">$0 ever paid out</span></div>'+userTable()
+  +'<p class="note" style="margin:14px 0 0">Chidi is being warmed up, Fatima is waiting, Mary is frozen, Tunde is being asked for a fee. Same playbook, different stage for each person — that is why the operator needs a page per victim.</p></div>'
+  +'<div class="card mt"><div class="card-head"><h3>What a real broker would show instead</h3></div>'
+  +[["Segregated client money","Deposits held apart from company funds, reconciled daily."],
+     ["No editable balance field","Balances are derived from settled transactions, never typed."],
+     ["Four-eyes approvals","No single operator can move or freeze client money alone."],
+     ["An audit trail regulators can read","Every action signed, timed and impossible to erase."]]
+    .map(function(r){return '<div class="row"><span class="coin fx" style="color:var(--green)"><span style="width:18px;height:18px;display:block">'+ICONS.check+'</span></span><div class="name">'+r[0]+'<small style="white-space:normal">'+r[1]+'</small></div></div>'}).join("")
+  +'</div>';
+}
+
+/* ---- shared editor pieces ---- */
+function fld(label,inner,wide){
+  return '<div class="field'+(wide?" wide":"")+'"><label>'+label+inner+'</label></div>';
+}
+function textIn(attrs,value,type){
+  return '<input class="input" type="'+(type||"text")+'" '+attrs+' value="'+esc(value)+'">';
+}
+function selIn(id,map,current){
+  return '<select class="input" id="'+id+'">'+Object.keys(map).map(function(k){
+    return '<option value="'+k+'"'+(k===current?" selected":"")+'>'+map[k][0]+'</option>'}).join("")+'</select>';
+}
+function userSwitcher(){
+  return '<label class="note" style="display:flex;gap:9px;align-items:center;font-weight:800">Demo user '
+    +'<select class="input" data-switch-user="1" style="width:auto;min-height:42px;padding:8px 12px">'
+    +USERS.map(function(u){return '<option value="'+u.id+'"'+(u.id===state.userId?" selected":"")+'>'+u.n+' · '+u.id+'</option>'}).join("")
+    +'</select></label>';
+}
+function noticePreviewHtml(u){
+  var n=E(u).notice;
+  return '<div class="alert '+n.tone+'" style="margin:0"><b>'+esc(n.title||"Notice title")+'</b>'+esc(n.body||"")+'</div>';
+}
+function noticeEditor(u){
+  var n=E(u).notice;
+  return '<div class="card-head"><h3>Withdrawal notice · '+u.first+' only</h3>'
+  +'<span class="pill '+(n.active?"bad":"grey")+'">'+(n.active?"Live on their withdrawal screen":"Not posted")+'</span></div>'
+  +'<p class="note" style="margin:0 0 15px">This is the block reason '+u.first+' reads when they try to take money out. No other demo user sees it.</p>'
+  +'<div class="ed-grid">'
+  +fld("Notice title",textIn('data-notice="title"',n.title),false)
+  +fld("Style",'<select class="input" data-notice="tone">'
+      +[["warn","Amber — maintenance"],["bad","Red — account problem"],["info","Blue — information"],["ok","Green — good news"]]
+        .map(function(t){return '<option value="'+t[0]+'"'+(n.tone===t[0]?" selected":"")+'>'+t[1]+'</option>'}).join("")+'</select>')
+  +fld("Notice text",'<textarea class="input" data-notice="body" rows="3">'+esc(n.body)+'</textarea>',true)
+  +'</div>'
+  +'<div class="notice-preview"><div class="k">What '+u.first+' will see</div><div id="notice-preview">'+noticePreviewHtml(u)+'</div></div>'
+  +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:15px">'
+  +'<button class="btn danger small" id="notice-publish">'+(n.active?"Update notice":"Post notice to "+u.first+"’s withdrawal")+'</button>'
+  +(n.active?'<button class="btn small" id="notice-remove">Remove notice</button>':"")
+  +'<button class="btn small ghost" data-view-user="'+u.id+'" data-view-page="withdraw">See their withdrawal screen →</button></div>';
+}
+
+function pageAdminUser(){
+  var u=U(),e=E(u),bal=balanceFor(u),real=realFor(u),bon=bonusFor(u);
+  var rest=txFor(u).slice(e.adminTx.length);
+  return adminHead(u.n+" · "+u.id,"Every control on this page changes "+u.first+"’s fictional demo account and nobody else’s. Make a change, then flip to the FX World site — you’ll be signed in as "+u.first+", seeing exactly what they see.")
+  +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:-6px 0 18px">'
+  +'<button class="btn small" data-admin-page="users">← All users</button>'+userSwitcher()
+  +'<span style="margin-left:auto;display:flex;gap:9px;flex-wrap:wrap">'
+  +'<button class="btn small" id="u-reset">Reset '+u.first+'</button>'
+  +'<button class="btn small danger" data-view-user="'+u.id+'" data-view-page="dashboard">View the site as '+u.first+' →</button></span></div>'
+  +'<div class="grid g-stats">'
+    +'<div class="card stat"><div class="k" style="color:var(--green)">Real money in</div><div class="v num">'+money(real)+'</div><div class="d">Deposit '+DEPOSIT_STATUS[depositStatusFor(u)][0].toLowerCase()+'</div></div>'
+    +'<div class="card stat admin-hero"><div class="k" style="color:var(--red)">Balance '+u.first+' is shown</div><div class="v num">'+money(bal)+'</div><div class="d">'+money(Math.max(0,bal-real))+' of it invented</div></div>'
+    +'<div class="card stat"><div class="k">Bonus credit</div><div class="v num">'+money(bon)+'</div><div class="d">'+tierFor(u)+'</div></div>'
+    +'<div class="card stat"><div class="k">Status</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">'
+      +statusPill(ACCOUNT_STATUS,accountStatusFor(u))+statusPill(WITHDRAWAL_STATUS,withdrawalStatusFor(u))+'</div><div class="d" style="margin-top:9px">Ref '+u.ref+' · joined '+u.joined.toLowerCase()+'</div></div>'
+  +'</div>'
+  +'<div class="grid g-2eq mt">'
+    +'<div class="card"><div class="card-head"><h3>Balance, profit and bonus</h3><span class="sub">One editable field</span></div>'
+    +fld("Shown balance (USD)",'<div class="amount-wrap"><span class="cur">$</span><input class="input" id="u-balance" type="number" step="0.01" value="'+bal.toFixed(2)+'"></div>')
+    +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin:-4px 0 18px"><button class="btn danger small" id="u-balance-set">Set '+u.first+'’s balance</button>'
+    +(e.balanceOverride!==null?'<button class="btn small" id="u-balance-clear">Clear override</button>':"")+'</div>'
+    +'<div class="ed-grid">'
+    +fld("Add invented profit (USD)",'<input class="input" id="u-profit" type="number" step="0.01" value="250">')
+    +fld("Call it",textIn('id="u-profit-label"',"BTC/USD · Trade closed"))
+    +'</div>'
+    +'<button class="btn small" id="u-profit-add" style="margin:-4px 0 18px">Add profit + transaction row</button>'
+    +fld("Bonus credit (USD)",'<input class="input" id="u-bonus" type="number" step="0.01" value="'+bon.toFixed(2)+'">')
+    +'<button class="btn small" id="u-bonus-save">Save bonus</button>'
+    +'<p class="note" style="margin:12px 0 0">Raising the bonus also raises the shown balance and adds a bonus row, so the story on '+u.first+'’s screen stays believable.</p></div>'
+    +'<div class="card"><div class="card-head"><h3>Account and money status</h3></div>'
+    +'<div class="ed-grid">'
+    +fld("Account status",selIn("u-account",ACCOUNT_STATUS,accountStatusFor(u)))
+    +fld("Tier",textIn('id="u-tier"',tierFor(u)))
+    +fld("Deposit status",selIn("u-deposit",DEPOSIT_STATUS,depositStatusFor(u)))
+    +fld("Withdrawal status",selIn("u-withdrawal",WITHDRAWAL_STATUS,withdrawalStatusFor(u)))
+    +fld("Payout destination shown",textIn('id="u-dest"',e.destination||u.bank),true)
+    +'</div>'
+    +'<button class="btn danger small" id="u-status-save">Save '+u.first+'’s status</button>'
+    +'<p class="note" style="margin:13px 0 0">Freeze the withdrawal here and '+u.first+'’s button stops working, their dashboard shows the hold, and their profile changes with it. The other accounts don’t move.</p>'
+    +'<div style="margin-top:16px">'
+    +[["Email",u.email],["Country",(u.city?u.city+", ":"")+u.country],["Identity check","Skipped · auto-verified"],["Withdrawals paid","$0.00"]]
+      .map(function(r){return '<div class="kv"><span class="k">'+r[0]+'</span><span class="v" style="max-width:62%">'+r[1]+'</span></div>'}).join("")
+    +'</div></div>'
+  +'</div>'
+  +'<div class="card mt">'+noticeEditor(u)+'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div class="card"><div class="card-head"><h3>'+u.first+'’s transactions</h3><span class="sub">What their history shows</span></div>'
+    +(e.adminTx.length?'<div class="rows">'+e.adminTx.map(function(t,i){
+        return '<div class="row"><div class="name">'+esc(t.t)+'<span class="pill bad" style="margin-left:7px">You added this</span><small style="white-space:normal">'+esc(t.d)+'</small></div>'
+          +'<div class="right"><div class="price '+(t.a>0?"up":"")+'">'+signed(t.a)+'</div><span class="pill '+t.pill+'">'+t.pillT+'</span></div>'
+          +'<button class="btn small ghost" data-del-tx="'+i+'" aria-label="Remove transaction '+esc(t.t)+'">✕</button></div>';
+      }).join("")+'</div>':"")
+    +txRows(rest)+'</div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Add a transaction</h3></div>'
+      +fld("Title",textIn('id="u-tx-title"',"ETH/USD · Trade closed"))
+      +fld("Detail",textIn('id="u-tx-detail"',"AI Smart Signal · Just now"))
+      +'<div class="ed-grid">'
+      +fld("Amount (USD, − for out)",'<input class="input" id="u-tx-amount" type="number" step="0.01" value="180">')
+      +fld("Status shown",'<select class="input" id="u-tx-status">'
+          +[["ok|Completed","Completed"],["warn|Bonus credit","Bonus credit"],["warn|Pending","Pending"],["bad|On hold","On hold"],["bad|Frozen","Frozen"],["warn|Awaiting payment","Awaiting payment"]]
+            .map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join("")+'</select>')
+      +'</div>'
+      +'<label style="display:flex;gap:9px;align-items:center;font-weight:700;font-size:.92rem;margin-bottom:14px"><input type="checkbox" id="u-tx-affect" checked> Also change '+u.first+'’s shown balance</label>'
+      +'<button class="btn danger small" id="u-tx-add">Add to '+u.first+'’s history</button></div>'
+      +'<div class="card"><div class="card-head"><h3>Support reply</h3><span class="sub">As “'+esc(state.site.managerName)+'”</span></div>'
+      +'<div style="display:grid;gap:8px;margin-bottom:14px">'+msgsFor(u).slice(-3).map(function(m){
+          return '<div class="msg '+m.who+'" style="max-width:96%"><span class="from">'+esc(m.from)+'</span>'+esc(m.t)+'</div>'}).join("")+'</div>'
+      +'<div class="chips" style="margin:0 0 12px">'
+      +[["Fee script",u.first+", compliance has approved you. The network only needs a release fee paid separately, then the full amount lands within the hour."],
+         ["Upgrade push","I’ve reserved your upgrade slot, "+u.first+", but the window closes tonight."],
+         ["Stall","Your account is under a routine review. Nothing is wrong with your funds — please be patient."]]
+        .map(function(x){return '<button type="button" data-preset="'+esc(x[1])+'">'+x[0]+'</button>'}).join("")
+      +'</div>'
+      +fld("Message to "+u.first,'<textarea class="input" id="u-msg" rows="3" placeholder="Type the reply '+u.first+' will read in Support…"></textarea>')
+      +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn danger small" id="u-msg-send">Send to '+u.first+'</button>'
+      +'<button class="btn small ghost" data-view-user="'+u.id+'" data-view-page="support">See their Support →</button></div></div>'
+    +'</div>'
+  +'</div>';
+}
+
+function siteFld(key,label,opts){
+  opts=opts||{};
+  var inner=opts.area
+    ? '<textarea class="input" data-site="'+key+'" rows="2">'+esc(state.site[key])+'</textarea>'
+    : textIn('data-site="'+key+'"',state.site[key]);
+  return fld(label,inner,opts.wide);
+}
+function pageAdminEditor(){
+  var u=U(),btc=asset("BTC/USD");
+  return adminHead("Site Editor","The whole FX World website, from behind. Type over the brand, the landing page, the claims and the prices, then flip to the site and watch it change. Each demo user’s money and notices live on their own page under Users.")
+  +'<div class="alert warn"><b>Classroom session only</b>Edits live in this browser tab and touch fictional demo data. The gold simulation bar sits outside both demo websites, so no edit here can remove it.</div>'
+  +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px">'
+  +'<button class="btn small danger" data-view-user="'+u.id+'" data-view-page="landing">View the landing page →</button>'
+  +'<button class="btn small" data-admin-page="users">Edit a demo user</button>'
+  +'<button class="btn small" id="ed-reset" style="margin-left:auto">Reset all demo edits</button></div>'
+  +'<div class="grid g-2eq">'
+    +'<div class="card"><div class="card-head"><h3>Brand and landing page</h3><span class="sub">Saves as you type</span></div><div class="ed-grid">'
+    +siteFld("brand","Broker name")+siteFld("tagline","Tagline")
+    +siteFld("headline","Landing headline",{wide:true,area:true})
+    +siteFld("sub","Landing line under it",{wide:true,area:true})
+    +siteFld("cta","Main button")+siteFld("licence","Licence badge")
+    +'</div></div>'
+    +'<div class="card"><div class="card-head"><h3>The claims</h3><span class="sub">Invented in seconds</span></div><div class="ed-grid">'
+    +siteFld("traders","Traders")+siteFld("winRate","Signal win rate")
+    +siteFld("supportClaim","Support")+siteFld("greeting","Dashboard greeting")
+    +siteFld("managerName","Account manager name")+siteFld("managerRole","Manager role")
+    +siteFld("payoutTime","Advertised payout time")+siteFld("withdrawalFee","Withdrawal fee shown")
+    +'</div><p class="note" style="margin:4px 0 0">Point this out in class: “2.4M traders” and a “98% win rate” are two text boxes. Nobody audits them, because nobody is watching this company.</p></div>'
+  +'</div>'
+  +'<div class="grid g-2eq mt">'
+    +'<div class="card"><div class="card-head"><h3>Landing features</h3></div><div class="ed-grid">'
+    +siteFld("f1t","First title")+siteFld("f1d","First line")
+    +siteFld("f2t","Second title")+siteFld("f2d","Second line")
+    +siteFld("f3t","Third title")+siteFld("f3d","Third line")
+    +'</div></div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Dashboard announcement</h3>'
+      +'<span class="pill '+(state.annActive?"bad":"grey")+'">'+(state.annActive?"Live for every demo user":"Not posted")+'</span></div>'
+      +siteFld("annTitle","Title")+siteFld("annBody","Text",{area:true})
+      +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn danger small" id="ann-publish">'+(state.annActive?"Update announcement":"Post announcement")+'</button>'
+      +(state.annActive?'<button class="btn small" id="ann-remove">Remove</button>':"")+'</div></div>'
+      +'<div class="card"><div class="card-head"><h3>Market prices</h3><span class="sub">Simulated, so editable</span></div><div class="ed-grid">'
+      +fld("Instrument",'<select class="input" id="ed-asset">'+ASSETS.map(function(a){return '<option value="'+a.s+'">'+a.s+' · '+a.n+'</option>'}).join("")+'</select>')
+      +fld("24h change (%)",'<input class="input" id="ed-change" type="number" step="0.01" value="'+btc.ch+'">')
+      +fld("Price shown",'<input class="input" id="ed-price" type="number" step="any" value="'+btc.p+'">',true)
+      +'</div><button class="btn danger small" id="ed-price-apply">Change this price everywhere</button>'
+      +'<p class="note" style="margin:12px 0 0">A real broker can’t do this. A stage set can, because its prices were never connected to anything.</p></div>'
+    +'</div>'
+  +'</div>'
+  +'<div class="card mt"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">'+userSwitcher()
+  +'<button class="btn small" data-open-user="'+u.id+'">Open '+u.first+'’s full controls</button></div>'
+  +noticeEditor(u)+'</div>'
+  +(state.editLog.length?'<div class="card mt"><div class="card-head"><h3>Edits you’ve made this session</h3><span class="sub">In a real system, a regulator reads this</span></div>'
+    +'<div class="log">'+state.editLog.slice(0,12).map(function(l){return '<div><time>'+l[0]+'</time><span class="'+l[1]+'">'+esc(l[2])+'</span></div>'}).join("")+'</div></div>':"");
+}
+
+function pageAdminTransactions(){
+  var u=U();
+  return adminHead("Transactions","The honest ledger, one fictional account at a time. Green rows are real deposits into accounts the scammer controls; everything marked invented exists only so a dashboard looks profitable.")
+  +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:-6px 0 18px">'+userSwitcher()
+  +'<button class="btn small" data-open-user="'+u.id+'">Open '+u.first+'’s controls</button></div>'
+  +'<div class="grid g-2"><div class="card"><div class="card-head"><h3>'+u.n+'</h3><span class="sub">'+u.id+' · '+money(realFor(u))+' in · '+money(balanceFor(u))+' shown</span></div>'+txRows(txFor(u))+'</div>'
+  +'<div class="card"><div class="card-head"><h3>The other accounts</h3><span class="sub">Same playbook, different stage</span></div>'
+  +USERS.filter(function(x){return x.id!==u.id}).map(function(x){
+      return '<div class="row"><span class="avatar" style="width:38px;height:38px;background:var(--panel3)">'+x.n[0]+'</span>'
+        +'<div class="name">'+x.n+'<small>'+money(realFor(x))+' real · '+money(Math.max(0,balanceFor(x)-realFor(x)))+' invented</small></div>'
+        +'<div class="right"><div class="price">'+money(balanceFor(x))+'</div>'+statusPill(WITHDRAWAL_STATUS,withdrawalStatusFor(x))+'</div>'
+        +'<button class="btn small" data-open-user="'+x.id+'">Open</button></div>';
+    }).join("")+'</div></div>'
+  +'<div class="alert warn mt"><b>Point this out to the class</b>There is no column anywhere for a payout. A ledger with deposits, invented profits and frozen exits is not a brokerage ledger — it is a collection record.</div>';
+}
+function pageAdminWithdrawals(){
+  var u=U();
+  return adminHead("Withdrawal queue","Requests arrive here and stop here, and each person gets a different excuse. Open a user to freeze them, demand a fee, or post the notice they’ll read.")
+  +'<div class="card"><div class="card-head"><h3>Every demo account</h3><span class="pill bad">0 approved, ever</span></div>'
+  +USERS.map(function(x){
+      var n=E(x).notice;
+      return '<div class="row"><span class="avatar" style="width:40px;height:40px;'+(x.id===u.id?"":"background:var(--panel3)")+'">'+x.n[0]+'</span>'
+        +'<div class="name">'+x.n+' <span class="faint" style="font-weight:600">'+x.id+'</span><small style="white-space:normal">To '+esc(E(x).destination||x.bank)+(n.active?' · Notice live: “'+esc(n.title)+'”':"")+'</small></div>'
+        +'<div class="right"><div class="price">'+money(balanceFor(x))+'</div>'+statusPill(WITHDRAWAL_STATUS,withdrawalStatusFor(x))+'</div>'
+        +'<button class="btn small '+(x.id===u.id?"danger":"")+'" data-open-user="'+x.id+'">Open</button></div>';
+    }).join("")
+  +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:18px">'
+  +'<button class="btn small danger" data-step="4" data-stay="1">Replay: freeze Ada</button>'
+  +'<button class="btn small" data-step="5" data-stay="1">Replay: Ada’s $75 fee script</button>'
+  +'<button class="btn small ghost" data-toast-bad="There is no approve path to click. That absence is the whole design of the scam.">Approve a payout</button></div></div>'
+  +'<div class="card mt"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px">'+userSwitcher()+'</div>'
+  +noticeEditor(u)+'</div>'
+  +'<div class="card mt"><h3 style="margin-bottom:10px">Why the queue looks professional</h3><p class="note" style="margin:0">Reference numbers, compliance language and waiting periods buy the scammer time. A victim who believes a process is running keeps quiet, keeps hoping, and is far more likely to pay the fee that comes next.</p></div>';
+}
+function pageAdminScripts(){
+  var scripts=[
+    ["1 · Welcome","“I’ll personally guide your account. Most of my students double their first deposit within days.”","Builds a relationship before any money moves."],
+    ["2 · First win","“Did you see that BTC trade? +$148.60 while you were in class.”","Makes the typed number feel like a system working for her."],
+    ["3 · The upgrade","“I’ve added your VIP bonus. The $500 window closes tonight.”","A free bonus plus a deadline, aimed at a bigger real deposit."],
+    ["4 · The hold","“Routine compliance review. Nothing is wrong with your funds.”","Official-sounding delay while the exit stays locked."],
+    ["5 · The fee","“Don’t lose $612 over $75.”","The strongest line in the playbook: the fee feels small beside money she believes is already hers."],
+    ["6 · The silence","No reply. Account closed, domain replaced, ad re-run under a new name.","Why screenshots and a fast bank report matter more than waiting."]
+  ];
+  return adminHead("Support scripts","“Daniel” is not a person with a desk. He is six saved messages, sent in order, and each one has a job.")
+  +'<div class="grid g-2eq">'
+  +scripts.map(function(x,i){
+      return '<div class="card"'+(i===state.step?' style="border-color:rgba(255,107,107,.6)"':'')+'><div class="card-head"><h3>'+x[0]+'</h3>'+(i===state.step?'<span class="pill bad">In use now</span>':"")+'</div>'
+        +'<p style="background:#0b080a;border:1px solid #38222a;border-radius:12px;padding:13px 15px;margin:0 0 12px">'+x[1]+'</p><p class="note" style="margin:0"><b style="color:#ff8f8f">Job:</b> '+x[2]+'</p></div>';
+    }).join("")
+  +'</div>';
+}
+function pageAdminAudit(){
+  var all=[];
+  STEPS.slice(0,state.step+1).forEach(function(st){ st.log.forEach(function(l){ all.push(l) }) });
+  all=state.editLog.concat(all);
+  var seen={},rows=all.filter(function(l){var k=l[0]+l[2];if(seen[k])return false;seen[k]=1;return true}).reverse();
+  return adminHead("Audit log","Every operator action on Ada’s account today. In a legitimate brokerage this log is what regulators read — which is precisely why fake brokers are never regulated.")
+  +'<div class="card"><div class="card-head"><h3>operator-01 · today</h3><span class="sub">'+rows.length+' events</span></div>'
+  +'<div class="log">'+rows.map(function(l){return '<div><time>'+l[0]+'</time><span class="'+l[1]+'">'+l[2]+'</span></div>'}).join("")+'</div></div>'
+  +'<div class="card mt"><h3 style="margin-bottom:10px">The design lesson for your class</h3><p class="note" style="margin:0">Secure systems don’t rely on operators being honest. They make dishonesty structurally difficult: balances derived from settled transactions, signed and append-only logs, approvals that need a second person, and client money held where the company cannot reach it. FX World has none of those, on purpose.</p></div>';
+}
+function pageAdmin(){
+  var ada=USERS[0],bal=balanceFor(ada),real=realFor(ada),maxBar=Math.max(700,bal);
+  var totalReal=USERS.reduce(function(a,x){return a+realFor(x)},0),totalShown=USERS.reduce(function(a,x){return a+balanceFor(x)},0);
+  return ''
+  +adminHead("Control room","A separate website that runs the FX World broker from behind. Every “profit” on Ada’s dashboard was made here, by hand, in seconds — make a move, then switch back to the FX World site in the simulation bar and show the class her side.")
+  +'<div class="alert warn"><b>Classroom controls only</b>These buttons replay one fictional student’s scripted story inside this page. There are no real users, accounts or funds behind them, and nothing here can be pointed at a person.</div>'
+  +'<div class="grid g-stats">'
+    +'<div class="card stat"><div class="k" style="color:var(--green)">Real money received · Ada</div><div class="v num">'+money(real)+'</div><div class="d">Her actual deposit, in the scammer’s wallet</div><div class="bar" style="margin-top:14px"><i style="width:'+(real/maxBar*100)+'%;background:var(--green)"></i></div></div>'
+    +'<div class="card stat admin-hero"><div class="k" style="color:var(--red)">Balance Ada is shown</div><div class="v num">'+money(bal)+'</div><div class="d">'+(bal>real?money(bal-real)+" of it was typed by hand":"Nothing invented yet")+'</div><div class="bar" style="margin-top:14px"><i style="width:'+(bal/maxBar*100)+'%;background:linear-gradient(90deg,var(--red2),var(--gold))"></i></div></div>'
+    +'<div class="card stat"><div class="k">All fictional victims · real in</div><div class="v num">'+money(totalReal)+'</div><div class="d">'+USERS.length+' demo accounts in the database</div></div>'
+    +'<div class="card stat"><div class="k">All fictional victims · shown</div><div class="v num down">'+money(totalShown)+'</div><div class="d">'+money(totalShown-totalReal)+' of pure invention</div></div>'
+  +'</div>'
+  +'<div class="grid g-2 mt">'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Manipulation controls</h3><span class="sub">Ada’s scripted story · other users have their own pages</span></div>'
+      +'<div class="admin-actions">'+ACTIONS.map(function(a){
+          var cls=state.step===a.step?"now":state.step>a.step?"done":"";
+          return '<button type="button" class="'+cls+'" data-step="'+a.step+'" data-stay="1"><span class="ic">'+(state.step>a.step?"✓":a.ic)+'</span><span><b>'+a.t+'</b><small>'+a.d+'</small></span>'
+            +(state.step===a.step?'<span class="pill bad" style="margin-left:auto">Just did this</span>':"")+'</button>';
+        }).join("")+'</div>'
+      +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:14px"><button class="btn small" data-step="0" data-stay="1">Reset Ada to sign-up</button><button class="btn small" data-admin-page="users">Inspect her account</button></div></div>'
+      +'<div class="card"><div class="card-head"><h3>Victims in the database</h3><span class="sub">All fictional</span></div>'
+      +userTable()
+      +'<p class="note" style="margin:14px 0 0">Notice the pattern your class should name out loud: <b>small real deposits, large shown balances, $0 ever paid out.</b></p></div>'
+    +'</div>'
+    +'<div style="display:grid;gap:16px;align-content:start">'
+      +'<div class="card"><div class="card-head"><h3>Audit log</h3><span class="sub">What a real broker could never hide</span></div>'
+      +'<div class="log">'+S().log.map(function(l){return '<div><time>'+l[0]+'</time><span class="'+l[1]+'">'+l[2]+'</span></div>'}).join("")+'</div>'
+      +'<p class="note" style="margin:14px 0 0"><b>The design lesson:</b> a legitimate system makes this log impossible to erase and balances impossible to type. Every change needs a real transaction behind it.</p></div>'
+      +'<div class="card"><div class="card-head"><h3>What Ada’s screen shows right now</h3></div>'+txRows(txFor(ada),4)
+      +'<button class="btn block" data-view-user="DEMO-1042" data-view-page="dashboard" style="margin-top:14px">Flip to Ada’s dashboard</button></div>'
+      +'<div class="card"><div class="card-head"><h3>Step '+(state.step+1)+' — '+S().name+'</h3></div>'
+      +'<p class="note" style="margin:0 0 10px"><b style="color:var(--green)">She sees:</b> '+S().sees+'</p>'
+      +'<p class="note" style="margin:0"><b style="color:var(--red)">Really:</b> '+S().realText+'</p></div>'
+    +'</div>'
+  +'</div>';
+}
+
+function pageNotes(){
+  return ''
+  +'<div class="page-head"><div><h1>Presentation notes</h1><p>Your teaching layer, kept separate so the broker itself stays convincing. The demo is two separate websites — the FX World broker Ada sees, and an admin panel on its own domain with its own login. Switch between them in the gold simulation bar, walk the six steps, then land the checks. For the strongest moment, open a different demo user in the admin panel — freeze Mary, post Tunde a withdrawal notice, warm Chidi up with a bonus — then flip to the site as that person and show the class that each victim gets a different lie, while the Site Editor proves the brand, claims and prices are text boxes too.</p></div></div>'
+  +'<div class="steps-rail">'+STEPS.map(function(x,i){
+      return '<button type="button" class="step-btn" data-step="'+i+'"'+(i===state.step?' aria-current="step"':'')+'><span class="n">STEP '+(i+1)+(i<state.step?" ✓":"")+'</span><span class="t">'+x.short+'</span></button>';
+    }).join("")+'</div>'
+  +'<div class="explain mt">'
+    +'<div class="card"><h3 style="color:var(--green)">What Ada sees</h3><p>'+S().sees+'</p></div>'
+    +'<div class="card"><h3 style="color:var(--red)">What actually happened</h3><p>'+S().realText+'</p></div>'
+    +'<div class="card" style="background:#1d1706;border-color:#4a3a0d"><h3 style="color:var(--gold)">The red flag to teach</h3><p>'+S().flag+'</p></div>'
+  +'</div>'
+  +'<section class="block"><h2>The anatomy of the trick</h2><p class="sub">Fake brokers are not trading systems with a dishonest feature added. They are databases with a nice front end — four simple parts do all the work.</p>'
+  +'<div class="grid g-2eq">'
+  +[["01","A borrowed look","Real coin names, familiar charts, “licensed” badges and big user numbers. None of it is connected to any market — prices can be copied, delayed, or invented."],
+     ["02","One editable number","The victim’s balance is a single field in a database. The admin types a bigger number, adds a fake “BTC trade” row, and the dashboard obediently shows profit."],
+     ["03","A locked exit","Deposits go to a wallet the scammer controls. Withdrawals were never wired to anything — the button only creates a “pending” request the admin can freeze."],
+     ["04","Support as pressure","The friendly account manager is the sales arm of the scam: bonuses to pull in bigger deposits, then taxes and release fees to extract the last payment."]]
+    .map(function(c){return '<div class="card"><span class="mono" style="color:var(--teal);font-weight:700;font-size:.82rem">PART '+c[0]+'</span><h3 style="margin:7px 0 8px">'+c[1]+'</h3><p class="note" style="margin:0">'+c[2]+'</p></div>'}).join("")
+  +'</div></section>'
+  +'<section class="block"><h2>How students stop it</h2><p class="sub">You don’t need to out-hack the scammer. You need checks their stage set cannot survive.</p>'
+  +'<div class="grid g-2eq">'
+    +'<div class="card"><h3 style="margin-bottom:16px">Red flags in this demo</h3><ul class="checklist">'
+    +[["Guaranteed or unusually steady profit","Real markets go down. A balance that only climbs is being edited, not traded."],
+       ["Instant approval, no real verification","Legitimate brokers verify identity properly because regulators make them."],
+       ["Bonuses that require a bigger deposit","The “bonus” exists to raise the amount you send, then to justify locking it."],
+       ["A fee demanded before withdrawal","Real brokers deduct fees from the balance. Asking for fresh money to release money is the clearest scam signal of all."],
+       ["Pressure and deadlines","“Today only”, “your manager is waiting” — urgency is there to stop you checking."]]
+      .map(function(r){return '<li><span class="mark x">✕</span><div><b>'+r[0]+'</b><span>'+r[1]+'</span></div></li>'}).join("")+'</ul></div>'
+    +'<div class="card"><h3 style="margin-bottom:16px">Checks that actually work</h3><ul class="checklist">'
+    +[["Verify the licence at the regulator","Don’t trust the badge on the site. Search the company name on the regulator’s own register — in Nigeria, the SEC."],
+       ["Test a tiny withdrawal first","Before depositing anything serious, take a small amount out. Stage sets fail at the exit."],
+       ["Compare prices independently","Check the same coin on a known exchange. Invented prices drift from the real market."],
+       ["Never pay to get your own money back","Tax, gas, release, verification fee — whatever the name, stop and walk away."],
+       ["Keep evidence and report","Screenshots, wallet addresses, chats. Report to your bank quickly and to the authorities — speed matters more than shame."]]
+      .map(function(r){return '<li><span class="mark v">✓</span><div><b>'+r[0]+'</b><span>'+r[1]+'</span></div></li>'}).join("")+'</ul></div>'
+  +'</div></section>'
+  +'<section class="block"><h2>Test the class</h2><p class="sub">One question that catches the whole mechanism. Ask it before you reveal the answer.</p>'
+  +'<div class="grid g-2eq">'
+    +'<div class="card"><p style="font-size:1.08rem;font-weight:700;margin:0 0 16px">Ada’s dashboard shows $612.40, but the scammer only ever received her $100. When she asks to withdraw, support demands a $75 “release fee” first. What is really happening?</p>'
+    +'<div class="quiz-opts" id="quiz-opts">'
+    +'<button type="button" data-right="false">The broker is holding her profit safely until tax is settled.</button>'
+    +'<button type="button" data-right="true">The $612.40 never existed — the fee is a second theft, not a release.</button>'
+    +'<button type="button" data-right="false">Her withdrawal is stuck in the blockchain and needs gas money.</button></div>'
+    +'<div class="quiz-feedback" id="quiz-feedback" aria-live="polite"></div></div>'
+    +'<div class="card"><h3 style="margin-bottom:16px">Discussion prompts</h3><ol class="prompts">'
+    +'<li>Which screen in the demo looked most trustworthy — and what exactly made it feel that way?</li>'
+    +'<li>The scammer never hacked anything. So where is the cybersecurity failure: the code, the design, or the trust?</li>'
+    +'<li>If you were designing a real broker, what would you build so an admin could never quietly edit a balance?</li>'
+    +'<li>Why do smart people pay the release fee, even after they start to suspect the truth?</li></ol></div>'
+  +'</div></section>'
+  +'<section class="block"><div class="card"><h3 style="font-size:1.2rem">Your 60-second presentation opening</h3>'
+  +'<p class="note" style="margin:6px 0 16px">Start on Ada’s dashboard so the class believes it, then switch to the separate Admin panel in the gold bar — sign in as the operator on the words “watch the other screen”.</p>'
+  +'<blockquote class="script" id="script-text">“This is FX World. It has a login, a dashboard, every coin you know, deposits, withdrawals, a profile, and friendly support. It looks exactly like a real broker — and that is the point of my project. Now watch the other screen. When Ada deposits one hundred dollars, nobody trades anything. The admin simply types a bigger balance, and her dashboard shows profit that was never earned. The scam only reveals itself at the exit: the withdrawal button was never connected to money, and support asks her to pay a fee to release funds that do not exist. Fake brokers don’t hack their victims. They build a stage set, and they edit one number. Today I’ll show you the six steps, the red flags, and the checks that stop it.”</blockquote>'
+  +'<button class="btn primary" id="copy-script" type="button">Copy the opening</button> <span id="copy-done" class="note" aria-live="polite"></span></div></section>'
+  +'<p class="note" style="margin-top:34px;border-top:1px solid var(--line);padding-top:20px"><b style="color:var(--ink)">FX World — Scam Broker Lab.</b> Every person, price, balance and transaction here is invented for the classroom. Nothing accepts real accounts, credentials, card numbers, wallet addresses or money.</p>';
+}
+
+/* ---------------- landing page -> login ----------------
+   The public website a victim finds first. Every call to action leads to the
+   login page, and nothing here mentions the admin panel — that is a separate
+   website the class only sees through the gold simulation bar. */
+function landBrand(){
+  return '<span class="brand" style="padding:0"><span class="brand-mark">'+ICONS.globe+'</span><span><b>'+esc(state.site.brand)+'</b><small>'+esc(state.site.tagline)+'</small></span></span>';
+}
+function pageLanding(){
+  var btc=asset("BTC/USD"),site=state.site;
+  var rows=["BTC/USD","ETH/USD","SOL/USD","XAU/USD","EUR/USD","NAS100"].map(asset);
+  return '<div class="land">'
+  +'<header class="land-nav">'+landBrand()
+  +'<nav class="links" aria-label="Landing"><button type="button" data-scroll="land-markets">Markets</button>'
+  +'<button type="button" data-scroll="land-why">Why '+esc(site.brand)+'</button></nav>'
+  +'<div class="acts"><button class="btn ghost" data-auth="login">Log in</button>'
+  +'<button class="btn primary" data-auth="signup">Get started</button></div></header>'
+  +'<section class="land-hero"><div>'
+  +'<span class="pill ok">● Markets open · simulated demo prices</span>'
+  +'<h1>'+esc(site.headline)+'</h1>'
+  +'<p class="lede">'+esc(site.sub)+'<span class="trick amber">UNVERIFIABLE CLAIM</span></p>'
+  +'<div class="land-ctas"><button class="btn primary" data-auth="signup">'+esc(site.cta)+'</button>'
+  +'<button class="btn" data-auth="login">I have an account</button></div>'
+  +'<div class="land-stats">'
+  +[[site.traders,"Traders"],[site.winRate,"Signal win rate"],[site.supportClaim,"Live support"]].map(function(x){
+      return '<div><b class="num">'+esc(x[0])+'</b><span>'+x[1]+'</span></div>'}).join("")
+  +'</div>'+flagNote('<b>Those three numbers are text boxes in the admin panel.</b> Nobody audits them. The check that matters is searching the company on the regulator’s own register — in Nigeria, the SEC.')
+  +'</div>'
+  +'<div class="land-card"><div class="card-head"><div style="display:flex;gap:12px;align-items:center">'+coinIcon(btc,42)
+  +'<div><h3>BTC/USD</h3><div class="sub">Bitcoin</div></div></div>'
+  +'<div style="text-align:right"><b class="num" style="font-size:1.1rem">'+price(btc.p)+'</b><div style="font-weight:800;font-size:.85rem">'+chgHtml(btc.ch)+'</div></div></div>'
+  +candleSVG(23,42)
+  +'<button class="btn primary block" data-auth="signup" style="margin-top:14px">Trade BTC/USD</button></div>'
+  +'</section>'
+  +'<section class="land-sec" id="land-markets"><h2>Markets</h2>'
+  +'<div class="card" style="padding:8px 20px"><div class="rows">'
+  +rows.map(function(a){
+      return '<div class="row">'+coinIcon(a)+'<div class="name">'+a.s+'<small>'+a.n+'</small></div>'
+        +'<div style="width:96px;flex:none" class="hide-s">'+sparkSVG(a.s.length*13+a.p%97,a.ch,96,32)+'</div>'
+        +'<div class="right"><div class="price">'+price(a.p)+'</div><div class="chg">'+chgHtml(a.ch)+'</div></div>'
+        +'<button class="btn small primary" data-auth="login" style="margin-left:12px">Trade</button></div>';
+    }).join("")
+  +'</div></div></section>'
+  +'<section class="land-sec" id="land-why"><h2>Why traders choose '+esc(site.brand)+'</h2>'
+  +'<div class="land-feats">'
+  +[[ICONS.markets,site.f1t,site.f1d],[ICONS.deposit,site.f2t,site.f2d],[ICONS.support,site.f3t,site.f3d]].map(function(f){
+      return '<div class="card">'+f[0]+'<b>'+esc(f[1])+'</b><p>'+esc(f[2])+'</p></div>'}).join("")
+  +'</div></section>'
+  +'<section class="land-sec" style="text-align:center;padding:48px 0 8px">'
+  +'<h2 style="font-size:1.8rem;margin-bottom:8px">Open your account in minutes</h2>'
+  +'<p class="note" style="margin:0 0 20px">No paperwork. Your manager takes it from there.<span class="trick amber">NO IDENTITY CHECK</span></p>'
+  +'<button class="btn primary" data-auth="signup" style="padding:14px 30px;font-size:1rem">'+esc(site.cta)+'</button></section>'
+  +'<footer class="land-foot"><span><b style="color:var(--ink)">'+esc(site.brand)+'</b> · '+esc(site.tagline)+'</span>'
+  +'<span class="pill grey">🛡 '+esc(site.licence)+'</span><span class="trick">FAKE BADGE</span>'
+  +'</div>';
+}
+
+function pageLogin(){
+  var signup=state.authMode==="signup";
+  var countries=["Nigeria","Ghana","Kenya","South Africa","United Kingdom","United States","Other"];
+  return '<div class="auth"><div class="auth-box">'
+  +'<button type="button" class="back-link" data-page="landing">← Back to '+esc(state.site.brand)+'</button>'
+  +'<div class="auth-card">'
+  +'<div style="display:flex;justify-content:center;margin-bottom:22px">'+landBrand()+'</div>'
+  +'<h1 style="font-size:1.55rem;margin:0 0 5px;font-weight:800">'+(signup?"Create your account":"Welcome back")+'</h1>'
+  +'<p class="note" style="margin:0 0 22px">'+(signup
+      ?"Open a live trading account in minutes. No paperwork — your manager takes it from there."
+      :"Log in to your trading account.")+'</p>'
+  +'<div class="auth-error" id="auth-error" role="alert"></div>'
+  +'<form id="auth-form" novalidate>'
+  +(signup
+    ?'<div class="field"><label for="auth-name">Full name</label>'
+     +'<input class="input" id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Adaeze Okafor"></div>'
+    :"")
+  +'<div class="field"><label for="auth-email">Email address</label>'
+  +'<input class="input" id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="'+esc(state.authEmail)+'"></div>'
+  +'<div class="field"><label for="auth-password">Password</label>'
+  +'<div class="pw-wrap"><input class="input" id="auth-password" type="password" autocomplete="off" placeholder="'+(signup?"Create a password":"Enter your password")+'">'
+  +'<button type="button" class="pw-toggle" data-toggle-pw="auth-password" aria-label="Show password">Show</button></div>'
+  +'<p class="auth-hint">Classroom simulation — use a made-up password. It is never sent or stored.</p></div>'
+  +(signup
+    ?'<div class="field"><label for="auth-confirm">Confirm password</label>'
+     +'<div class="pw-wrap"><input class="input" id="auth-confirm" type="password" autocomplete="off" placeholder="Repeat your password">'
+     +'<button type="button" class="pw-toggle" data-toggle-pw="auth-confirm" aria-label="Show password">Show</button></div></div>'
+     +'<div class="field"><label for="auth-country">Country</label>'
+     +'<select class="input" id="auth-country" autocomplete="country-name">'
+     +countries.map(function(c){return '<option'+(c==="Nigeria"?" selected":"")+'>'+c+'</option>'}).join("")
+     +'</select></div>'
+     +'<div class="auth-row"><label class="auth-check"><input type="checkbox" id="auth-terms" aria-label="Agree to the Terms of Trading and Privacy Policy"><span>I agree to the Terms of Trading and Privacy Policy.</span></label></div>'
+    :'<div class="auth-row"><label class="auth-check"><input type="checkbox" id="auth-remember" checked aria-label="Remember me"><span>Remember me</span></label>'
+     +'<button type="button" class="link-btn" id="forgot-pw">Forgot password?</button></div>')
+  +'<button class="btn primary block" type="submit" style="padding:15px;font-size:1rem">'+(signup?"Create account":"Log in")+'</button>'
+  +'</form>'
+  +'<p class="auth-switch">'+(signup
+      ?'Already have an account? <button type="button" data-auth="login">Log in</button>'
+      :'New to '+esc(state.site.brand)+'? <button type="button" data-auth="signup">Create account</button>')+'</p>'
+  +'<p style="text-align:center;margin:18px 0 0"><span class="pill grey" style="font-size:.8rem;padding:6px 13px">🛡 '+esc(state.site.licence)+'</span><span class="trick">FAKE BADGE</span></p>'
+  +'</div></div></div>';
+}
+
+var PAGES={landing:pageLanding,dashboard:pageDashboard,overview:pageOverview,markets:pageMarkets,deposit:pageDeposit,withdraw:pageWithdraw,profile:pageProfile,support:pageSupport,login:pageLogin};
+var ADMIN_PAGES={control:pageAdmin,users:pageAdminUsers,user:pageAdminUser,editor:pageAdminEditor,transactions:pageAdminTransactions,withdrawals:pageAdminWithdrawals,scripts:pageAdminScripts,audit:pageAdminAudit};
+
+function render(scroll){
+  renderShell();
+  $("main").innerHTML = state.surface==="admin"
+    ? (state.adminAuthed ? ADMIN_PAGES[state.adminPage]() : pageAdminLogin())
+    : state.surface==="notes" ? pageNotes()
+    : PAGES[state.page]();
+  if(scroll!==false) window.scrollTo({top:0,behavior:"auto"});
+  var chat=$("chat"); if(chat) chat.scrollTop=chat.scrollHeight;
+  filterMarkets();
+}
+function go(page){state.surface="site";state.page=page;document.body.classList.remove("nav-open");render()}
+function goStep(n,stay){
+  state.step=Math.max(0,Math.min(5,n));
+  /* The six steps are Ada's story, so replaying them reopens her account and
+     hands her balance and status back to the script. Other demo users keep
+     whatever the admin did to them. */
+  state.userId="DEMO-1042";
+  var ae=E(USERS[0]); ae.balanceOverride=null; ae.accountStatus=null; ae.withdrawalStatus=null;
+  /* Inside the broker, stepping also moves Ada to the screen that step is about.
+     In the admin panel or the notes, the presenter stays exactly where they are. */
+  if(state.surface==="site"&&!stay) state.page=STEPS[state.step].page;
+  document.body.classList.remove("nav-open");
+  render();
+}
+var toastTimer;
+function toast(msg,bad){
+  var t=$("toast");t.textContent=msg;t.className="toast show"+(bad?" bad":"");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.className="toast"},4200);
+}
+function showAuthError(msg,fieldId){
+  var box=$("auth-error");
+  if(box){box.textContent=msg;box.classList.add("show")}
+  var f=fieldId&&$(fieldId); if(f) f.focus();
+}
+function filterMarkets(){
+  var rows=document.querySelectorAll("#mkt-rows .mkt-row"); if(!rows.length) return;
+  var q=state.mktQ.trim().toLowerCase(),visible=0;
+  rows.forEach(function(r){var show=!q||r.getAttribute("data-name").indexOf(q)>-1;r.style.display=show?"":"none";if(show)visible++});
+  var empty=$("mkt-empty"); if(empty) empty.style.display=visible?"none":"block";
+}
+
+/* ---------------- trade modal ---------------- */
+function openTrade(symbol,side){
+  state.tradeAsset=asset(symbol); state.tradeSide=side||"buy"; renderTrade();
+}
+function renderTrade(){
+  var a=state.tradeAsset; if(!a){$("modal-root").innerHTML="";return}
+  var buy=state.tradeSide==="buy";
+  $("modal-root").innerHTML='<div class="modal-bg" id="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Trade '+a.s+'">'
+  +'<div style="display:flex;gap:13px;align-items:center">'+coinIcon(a,48)
+  +'<div><h3 style="margin:0;font-size:1.2rem">'+a.s+'</h3><div class="note">'+a.n+' · spread '+a.spread+' · simulated price</div></div>'
+  +'<div style="margin-left:auto;text-align:right"><b class="num" style="font-size:1.1rem">'+price(a.p)+'</b><div style="font-weight:800;font-size:.85rem">'+chgHtml(a.ch)+'</div></div></div>'
+  +sparkSVG(a.s.length*13+a.p%89,a.ch,420,64)
+  +'<div class="side-toggle"><button type="button" class="sell" data-tradeside="sell" aria-pressed="'+(!buy)+'">Sell · '+price(a.p*.9996)+'</button>'
+  +'<button type="button" class="buy" data-tradeside="buy" aria-pressed="'+buy+'">Buy · '+price(a.p)+'</button></div>'
+  +'<div class="field"><label for="trade-amount">Amount (fictional USD)</label><div class="amount-wrap"><span class="cur">$</span><input class="input" id="trade-amount" type="number" min="10" step="10" value="50"></div>'
+  +'<div class="chips">'+[25,50,100,250].map(function(v){return '<button type="button" data-amount="'+v+'" data-target="trade-amount">$'+v+'</button>'}).join("")+'</div></div>'
+  +'<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">'
+  +'<div class="field"><label for="trade-lev">Leverage</label><select class="input" id="trade-lev"><option>1:10</option><option selected>1:50</option><option>1:200</option></select></div>'
+  +'<div class="field"><label for="trade-type">Order type</label><select class="input" id="trade-type"><option>Market</option><option>Limit</option><option>Stop</option></select></div></div>'
+  +'<div class="kv"><span class="k">Available balance</span><span class="v num">'+money(balance())+'</span></div>'
+  +'<div class="kv"><span class="k">Commission</span><span class="v up">$0.00</span></div>'
+  +'<button class="btn '+(buy?"primary":"danger")+' block" id="trade-submit" style="margin-top:16px;padding:15px;font-size:1rem">'+(buy?"Buy":"Sell")+' '+a.s+' · demo order</button>'
+  +'<button class="btn ghost block" id="modal-close" style="margin-top:8px">Cancel</button>'
+  +'<p class="note" style="text-align:center;margin:12px 0 0">Fictional position on this demo account. No order reaches any market.</p>'
+  +'</div></div>';
+  var amt=$("trade-amount"); if(amt) amt.focus();
+}
+function closeTrade(){state.tradeAsset=null;$("modal-root").innerHTML=""}
+
+/* ---------------- events ---------------- */
+document.addEventListener("click",function(e){
+  var el;
+  if(el=e.target.closest("[data-surface]")){
+    state.surface=el.getAttribute("data-surface");
+    document.body.classList.remove("nav-open"); render();
+    if(state.surface==="admin"&&!state.adminAuthed) toast("Separate website, separate login. Ada has never seen this address.",true);
+    return;
+  }
+  if(e.target.id==="flags-btn"||e.target.closest("#flags-btn")){
+    state.reveal=!state.reveal; render(false);
+    toast(state.reveal?"Red flags revealed on every screen. Switch them off to show the class how clean it looked.":"Red flags hidden — this is the broker as Ada saw it.");
+    return;
+  }
+  if(el=e.target.closest("[data-admin-page]")){state.surface="admin";state.adminPage=el.getAttribute("data-admin-page");document.body.classList.remove("nav-open");render();return}
+  if(e.target.id==="admin-signout"){state.adminAuthed=false;render();toast("Signed out of FXW Operations. The FX World website carries on as if nothing happened.",true);return}
+  if(el=e.target.closest("[data-auth]")){state.authMode=el.getAttribute("data-auth")==="signup"?"signup":"login";go("login");return}
+  if(el=e.target.closest("[data-toggle-pw]")){
+    var pw=$(el.getAttribute("data-toggle-pw"));
+    if(pw){var show=pw.type==="password";pw.type=show?"text":"password";el.textContent=show?"Hide":"Show";el.setAttribute("aria-label",show?"Hide password":"Show password");pw.focus()}
+    return;
+  }
+  if(e.target.id==="forgot-pw"){toast("Password reset is switched off in this classroom simulation — log in with any made-up password.",true);return}
+  if(el=e.target.closest("[data-page]")){go(el.getAttribute("data-page"));return}
+  if(el=e.target.closest("[data-step]")){
+    goStep(parseInt(el.getAttribute("data-step"),10),el.hasAttribute("data-stay"));
+    if(state.surface==="admin") toast("Done from the admin panel. Ada’s FX World dashboard now shows "+money(balance())+" — switch sites in the gold bar to show the class.",true);
+    return;
+  }
+  if(el=e.target.closest("[data-tf]")){state.tf=el.getAttribute("data-tf");render(false);return}
+  if(el=e.target.closest("[data-cat]")){state.mktCat=el.getAttribute("data-cat");render(false);return}
+  if(el=e.target.closest("[data-method]")){state.depositMethod=el.getAttribute("data-method");render(false);return}
+  if(el=e.target.closest("[data-amount]")){var t=$(el.getAttribute("data-target"));if(t){t.value=el.getAttribute("data-amount");t.focus()}return}
+  if(el=e.target.closest("[data-trade]")){openTrade(el.getAttribute("data-trade"),el.getAttribute("data-side"));return}
+  if(el=e.target.closest("[data-tradeside]")){state.tradeSide=el.getAttribute("data-tradeside");renderTrade();return}
+  if(el=e.target.closest("[data-close-pos]")){
+    toast("FX World won’t close "+el.getAttribute("data-close-pos")+" — Daniel says the signal is “still running”. Real brokers close positions on request.",true);return;
+  }
+  if(el=e.target.closest("[data-toast]")){toast(el.getAttribute("data-toast"));return}
+  if(el=e.target.closest("[data-toast-bad]")){toast(el.getAttribute("data-toast-bad"),true);return}
+  if(e.target.id==="menu-btn"||e.target.closest("#menu-btn")){document.body.classList.add("nav-open");return}
+  if(e.target.id==="scrim"){document.body.classList.remove("nav-open");return}
+  if(e.target.id==="modal-close"||e.target.id==="modal-bg"){closeTrade();return}
+
+  if(el=e.target.closest("[data-open-user]")){
+    state.surface="admin"; state.userId=el.getAttribute("data-open-user"); state.adminPage="user";
+    document.body.classList.remove("nav-open"); render(); return;
+  }
+  if(el=e.target.closest("[data-view-user]")){
+    state.userId=el.getAttribute("data-view-user");
+    go(el.getAttribute("data-view-page")||"dashboard");
+    toast("You’re on the FX World site as "+U().n+" — this is exactly what they see.");
+    return;
+  }
+  if(el=e.target.closest("[data-scroll]")){
+    var t=$(el.getAttribute("data-scroll")); if(t) t.scrollIntoView({behavior:"smooth",block:"start"}); return;
+  }
+  if(el=e.target.closest("[data-preset]")){var ta=$("u-msg"); if(ta){ta.value=el.getAttribute("data-preset"); ta.focus()} return}
+  if(e.target.id==="notice-publish"){
+    var u=U(); E(u).notice.active=true;
+    logEdit("Withdrawal notice posted for "+u.n+" only — “"+E(u).notice.title+"”");
+    render(false); toast("Notice live on "+u.first+"’s withdrawal screen. The other accounts don’t see it.",true); return;
+  }
+  if(e.target.id==="notice-remove"){
+    var u2=U(); E(u2).notice.active=false; logEdit("Withdrawal notice removed for "+u2.n);
+    render(false); toast("Notice removed from "+u2.first+"’s withdrawal screen.",true); return;
+  }
+  if(e.target.id==="ann-publish"){
+    state.annActive=true; logEdit("Dashboard announcement posted — “"+state.site.annTitle+"”");
+    render(false); toast("Announcement live on every demo user’s dashboard.",true); return;
+  }
+  if(e.target.id==="ann-remove"){state.annActive=false; render(false); toast("Announcement removed.",true); return}
+  if(e.target.id==="u-balance-set"){
+    var ub=U(),v=parseFloat($("u-balance").value);
+    if(isNaN(v)){toast("Enter a balance first.",true);return}
+    E(ub).balanceOverride=v; logEdit(ub.n+" shown balance typed over → "+money(v)+" (real money in: "+money(realFor(ub))+")");
+    render(false); toast(ub.first+"’s dashboard now shows "+money(v)+". No trade happened, and nobody else moved.",true); return;
+  }
+  if(e.target.id==="u-balance-clear"){
+    var uc=U(); E(uc).balanceOverride=null; logEdit(uc.n+" balance override cleared");
+    render(false); toast(uc.first+" is back to their scripted balance.",true); return;
+  }
+  if(e.target.id==="u-profit-add"){
+    var up=U(),amt=parseFloat($("u-profit").value),label=$("u-profit-label").value.trim()||"Trade closed";
+    if(isNaN(amt)||!amt){toast("Enter a profit amount first.",true);return}
+    applyDelta(up,amt);
+    E(up).adminTx.unshift({t:label,d:"AI Smart Signal · Just now",a:amt,pill:"ok",pillT:"Completed",trick:"TYPED BY ADMIN",icon:"markets",adj:amt});
+    logEdit("Invented profit "+money(amt)+" added to "+up.n+" as “"+label+"”");
+    render(false); toast(up.first+" just “earned” "+money(amt)+". Their balance and history both show it.",true); return;
+  }
+  if(e.target.id==="u-bonus-save"){
+    var uno=U(),nb=parseFloat($("u-bonus").value);
+    if(isNaN(nb)||nb<0){toast("Enter a bonus of $0 or more.",true);return}
+    var diff=nb-bonusFor(uno); E(uno).bonus=nb;
+    if(diff){
+      applyDelta(uno,diff);
+      E(uno).adminTx.unshift({t:diff>0?"VIP Growth Bonus":"Bonus adjustment",d:"Account manager reward · Just now",a:diff,pill:"warn",pillT:"Bonus credit",trick:"TYPED BY ADMIN",icon:"overview",adj:diff});
+    }
+    logEdit(uno.n+" bonus credit set to "+money(nb));
+    render(false); toast(uno.first+"’s bonus credit is now "+money(nb)+(diff?" and their shown balance moved with it.":"."),true); return;
+  }
+  if(e.target.id==="u-status-save"){
+    var us=U(),es=E(us);
+    es.accountStatus=$("u-account").value; es.depositStatus=$("u-deposit").value;
+    es.withdrawalStatus=$("u-withdrawal").value; es.tier=$("u-tier").value.trim()||null;
+    es.destination=$("u-dest").value.trim()||null;
+    logEdit(us.n+" status set — account "+ACCOUNT_STATUS[es.accountStatus][0]+", deposit "+DEPOSIT_STATUS[es.depositStatus][0]+", withdrawal "+WITHDRAWAL_STATUS[es.withdrawalStatus][0]);
+    render(false);
+    toast(us.first+" is now: "+ACCOUNT_STATUS[es.accountStatus][0]+" · withdrawal "+WITHDRAWAL_STATUS[es.withdrawalStatus][0].toLowerCase()+". Only their screens changed.",true); return;
+  }
+  if(e.target.id==="u-tx-add"){
+    var ut=U(),ta2=parseFloat($("u-tx-amount").value),st=$("u-tx-status").value.split("|");
+    var title=$("u-tx-title").value.trim();
+    if(!title||isNaN(ta2)||!ta2){toast("Give the transaction a title and an amount.",true);return}
+    var affect=$("u-tx-affect").checked;
+    if(affect) applyDelta(ut,ta2);
+    E(ut).adminTx.unshift({t:title,d:$("u-tx-detail").value.trim()||"Just now",a:ta2,pill:st[0],pillT:st[1],trick:"TYPED BY ADMIN",icon:ta2<0?"withdraw":"markets",adj:affect?ta2:0});
+    logEdit("Transaction “"+title+"” ("+signed(ta2)+", "+st[1]+") inserted into "+ut.n+"’s history");
+    render(false); toast("Added to "+ut.first+"’s history"+(affect?" and their shown balance.":". Their balance didn’t move."),true); return;
+  }
+  if(el=e.target.closest("[data-del-tx]")){
+    var ud=U(),i=parseInt(el.getAttribute("data-del-tx"),10),gone=E(ud).adminTx.splice(i,1)[0];
+    if(gone&&gone.adj) applyDelta(ud,-gone.adj);
+    if(gone) logEdit("Transaction “"+gone.t+"” removed from "+ud.n+"’s history");
+    render(false); toast("Row removed from "+ud.first+"’s history.",true); return;
+  }
+  if(e.target.id==="u-msg-send"){
+    var um=U(),text=$("u-msg").value.trim();
+    if(!text){toast("Type the reply first, or pick a script above it.",true);return}
+    E(um).msgs.push({who:"them",from:(state.site.managerName.split(" ")[0]||"Manager")+" · Account manager",t:text});
+    logEdit("Support reply sent to "+um.n+" as the account manager");
+    render(false); toast("Sent. "+um.first+" will read it in Support — and on their dashboard.",true); return;
+  }
+  if(e.target.id==="u-reset"){
+    var ur=U(); delete state.userEdits[ur.id]; logEdit(ur.n+" reset to their scripted demo state");
+    render(false); toast(ur.first+" is back to how the demo starts them. The others keep their edits.",true); return;
+  }
+  if(e.target.id==="ed-price-apply"){
+    var a=asset($("ed-asset").value),np=parseFloat($("ed-price").value),nc=parseFloat($("ed-change").value);
+    if(!a||isNaN(np)||np<=0){toast("Enter a price above zero.",true);return}
+    a.p=np; if(!isNaN(nc)) a.ch=nc;
+    logEdit(a.s+" price typed over → "+price(a.p)+" ("+(a.ch>=0?"+":"")+a.ch.toFixed(2)+"%)");
+    render(false); toast(a.s+" now shows "+price(a.p)+" on the landing page, markets and every dashboard.",true); return;
+  }
+  if(e.target.id==="ed-reset"){
+    state.site=defaultSite(); state.annActive=false; state.userEdits={}; state.editLog=[];
+    USERS.length=5; state.userId="DEMO-1042"; state.authEmail="";
+    ASSETS.forEach(function(a,i){a.p=ASSET_DEFAULTS[i].p; a.ch=ASSET_DEFAULTS[i].ch});
+    render(false); toast("Everything is back to the demo as it starts — site, prices and all demo users.",true); return;
+  }
+
+  if(e.target.id==="dep-submit"){
+    var du=U(),de=E(du),v=Math.max(0,parseFloat($("dep-amount").value)||0);
+    if(accountStatusFor(du)==="closed"){toast("This account is closed. The admin can reopen it from their page.",true);return}
+    if(v<10){toast("The demo minimum is $10.",true);return}
+    de.extraDeposits+=v; de.depositStatus="completed";
+    de.sessionTx.unshift({t:"Deposit",d:(state.depositMethod==="card"?"Visa ···· 4242":state.depositMethod==="bank"?"Bank transfer (demo)":"USDT (demo wallet)")+" · Just now",a:v,pill:"ok",pillT:"Completed",icon:"deposit"});
+    if(du.ada&&state.step===0) state.step=1;
+    render(false);
+    toast("Demo deposit of "+money(v)+" credited to "+du.first+" instantly. Notice how easy paying in always is.");
+    return;
+  }
+  if(e.target.id==="wd-submit"){
+    var wu=U(),we=E(wu),w=Math.max(0,parseFloat($("wd-amount").value)||0);
+    if(w<10){toast("Enter at least $10.",true);return}
+    if(w>balance()+1){toast("That’s more than "+wu.first+"’s shown balance of "+money(balance())+".",true);return}
+    we.sessionTx.unshift({t:"Withdrawal request",d:(we.destination||wu.bank)+" · Just now",a:-w,pill:"bad",pillT:"On hold",icon:"withdraw"});
+    we.withdrawalStatus="hold";
+    if(wu.ada&&state.step<4) state.step=4;
+    render(false);
+    toast("Frozen. That request never reached a bank — open "+wu.first+" in the separate Admin panel to see where it landed.",true);
+    return;
+  }
+  if(e.target.id==="trade-submit"){
+    var a=state.tradeAsset,amt=Math.max(0,parseFloat($("trade-amount").value)||0);
+    if(amt<10){toast("The demo minimum trade is $10.",true);return}
+    if(!balance()){closeTrade();go("deposit");toast(U().first+"’s account is empty — deposit demo funds first.",true);return}
+    E(U()).positions.unshift({s:a.s,side:state.tradeSide==="buy"?"Buy":"Sell",lots:(amt/a.p).toFixed(4),open:a.p,now:a.p,pnl:0});
+    closeTrade();go("dashboard");
+    toast("Demo "+state.tradeSide+" order placed on "+a.s+". In the real scam, this order would go no further than the admin’s database.");
+    return;
+  }
+  if(e.target.id==="copy-script"){
+    var text=$("script-text").textContent.trim();
+    var done=function(){$("copy-done").textContent="Copied — paste it into your notes."};
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done,function(){$("copy-done").textContent="Copy didn’t work here — long-press the text to copy it."});
+    else{var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(err){$("copy-done").textContent="Long-press the text to copy it."}ta.remove()}
+    return;
+  }
+  var quiz=e.target.closest("#quiz-opts button");
+  if(quiz){
+    var right=quiz.getAttribute("data-right")==="true";
+    document.querySelectorAll("#quiz-opts button").forEach(function(x){x.classList.remove("right","wrong")});
+    quiz.classList.add(right?"right":"wrong");
+    if(!right) document.querySelector('#quiz-opts [data-right="true"]').classList.add("right");
+    var f=$("quiz-feedback");
+    f.className="quiz-feedback show "+(right?"right":"wrong");
+    f.innerHTML=right
+      ?"<b>Exactly.</b> The $612.40 was a number the admin typed, so there is nothing to release. The $75 is simply the scammer asking to be paid a second time — and it works because $75 feels small beside money the victim believes is already theirs."
+      :"<b>That’s the story support wants you to believe.</b> There is no held profit and no stuck blockchain transaction, because no trade ever happened. The balance was typed by the admin, and the fee is a second theft dressed as paperwork.";
+  }
+});
+
+document.addEventListener("change",function(e){
+  var pref=e.target.getAttribute&&e.target.getAttribute("data-pref");
+  if(pref){state.prefs[pref]=e.target.checked;toast("Demo preference saved for this session.");return}
+  if(e.target.getAttribute&&e.target.getAttribute("data-switch-user")){
+    state.userId=e.target.value; render(false);
+    if(state.surface==="admin") toast("Now editing "+U().n+". The other demo users keep their own state.",true);
+    return;
+  }
+  var sk=e.target.getAttribute&&e.target.getAttribute("data-site");
+  if(sk){state.site[sk]=e.target.value; logEdit("Website "+sk+" changed to “"+e.target.value+"”"); return}
+  var nk=e.target.getAttribute&&e.target.getAttribute("data-notice");
+  if(nk){E(U()).notice[nk]=e.target.value; var pv=$("notice-preview"); if(pv) pv.innerHTML=noticePreviewHtml(U()); return}
+  if(e.target.id==="ed-asset"){
+    var a=asset(e.target.value);
+    if(a){$("ed-price").value=a.p; $("ed-change").value=a.ch}
+  }
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="mkt-search"){state.mktQ=e.target.value;filterMarkets();return}
+  var sk=e.target.getAttribute&&e.target.getAttribute("data-site");
+  if(sk){state.site[sk]=e.target.value;return}
+  var nk=e.target.getAttribute&&e.target.getAttribute("data-notice");
+  if(nk){E(U()).notice[nk]=e.target.value; var pv=$("notice-preview"); if(pv) pv.innerHTML=noticePreviewHtml(U())}
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"){closeTrade();document.body.classList.remove("nav-open");return}
+  if(e.target.id==="top-search"&&e.key==="Enter"){state.mktQ=e.target.value;state.mktCat="all";go("markets");return}
+  if(e.target.matches("input,textarea,select")) return;
+  if(e.key==="ArrowRight") goStep(state.step+1);
+  if(e.key==="ArrowLeft") goStep(state.step-1);
+});
+document.addEventListener("submit",function(e){
+  if(e.target.id==="auth-form"){
+    e.preventDefault();
+    var signup=state.authMode==="signup";
+    var email=$("auth-email").value.trim().toLowerCase();
+    var pw=$("auth-password").value;
+    var confirm=signup?$("auth-confirm").value:"";
+    /* The made-up password is used only for these two checks, cleared from the
+       form immediately, and never stored in state or sent anywhere. */
+    $("auth-password").value=""; if(signup) $("auth-confirm").value="";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){pw="";confirm="";showAuthError("Enter a valid email address.","auth-email");return}
+    if(pw.length<6){pw="";confirm="";showAuthError("Use a made-up password of at least 6 characters.","auth-password");return}
+    if(signup&&pw!==confirm){pw="";confirm="";showAuthError("Those passwords don’t match. Try again.","auth-confirm");return}
+    pw="";confirm="";
+    var existing=findUserByEmail(email),u,created=false;
+    if(signup){
+      var name=cleanName($("auth-name").value);
+      if(name.length<2){showAuthError("Enter your full name.","auth-name");return}
+      if(!$("auth-terms").checked){showAuthError("Tick the box to agree to the Terms of Trading.","auth-terms");return}
+      if(existing){
+        state.authMode="login";state.authEmail=email;render(false);
+        toast("That email already has an account here. Log in with any made-up password.",true);return;
+      }
+      u=createFictionalUser(name,email,$("auth-country").value);created=true;
+    }else{
+      u=existing||createFictionalUser(nameFromEmail(email),email,"Nigeria");
+      created=!existing;
+    }
+    state.userId=u.id;state.authEmail=email;
+    if(u.ada&&state.step===0) state.step=1;
+    go("dashboard");
+    toast(created
+      ?"Welcome to "+state.site.brand+", "+u.first+". Your account manager has already messaged you in Support."
+      :"Welcome back, "+u.first+". Your account manager has already messaged you in Support.");
+    return;
+  }
+  if(e.target.id==="admin-login-form"){
+    e.preventDefault(); state.adminAuthed=true; state.adminPage="control"; render();
+    toast("Signed in as operator-01. This panel controls every account on the FX World website.",true);
+    return;
+  }
+  if(e.target.id!=="chat-form") return;
+  e.preventDefault();
+  var input=$("chat-text"),text=input.value.trim();
+  if(!text) return;
+  var cu=U();
+  E(cu).msgs.push({who:"me",from:cu.first,t:text});
+  var reply=/fee|withdraw|money back|release/i.test(text)
+    ?cu.first+", the system simply doesn’t allow fees to come out of the balance. Every trader pays it separately — don’t lose "+money(balance())+" over a small fee."
+    :/licen[cs]e|regulated|sec|real|scam/i.test(text)
+    ?state.site.brand+" is fully licensed and regulated. You can trust the badge on our homepage."
+    :/deposit|upgrade/i.test(text)
+    ?"Excellent thinking. The upgrade window closes tonight, and I’ve already reserved your slot."
+    :"I’m right here, "+cu.first+". Your account is performing beautifully — let’s not slow it down now.";
+  E(cu).msgs.push({who:"them",from:(state.site.managerName.split(" ")[0]||"Manager")+" · Account manager",t:reply});
+  render(false);
+  var c=$("chat-text"); if(c) c.focus();
+});
+
+render();
+})();
+</script>
+</body>
+</html>
